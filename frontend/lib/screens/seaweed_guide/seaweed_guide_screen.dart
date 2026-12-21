@@ -7,10 +7,12 @@ import '../../models/seaweed_info.dart';
 import '../../providers/seaweed_language_provider.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/seaweed_guide/seaweed_card.dart';
+import '../../widgets/seaweed_guide/guide_page.dart';
 import 'seaweed_detail_screen.dart';
 
 class SeaweedGuideScreen extends StatefulWidget {
-  const SeaweedGuideScreen({super.key});
+  const SeaweedGuideScreen({super.key, this.navigation});
+  final GuideNavigation? navigation;
 
   @override
   State<SeaweedGuideScreen> createState() => _SeaweedGuideScreenState();
@@ -61,85 +63,32 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
 
     final seaweeds = _filteredSeaweeds(language);
 
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.fromARGB(255, 3, 78, 3),
-            Color(0xFF0B2D0D), 
-            Color(0xFF001000)
-          ],
-          stops: [0.0, 0.48, 1.0],
-        ),
-      ),
-
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(),
-
-            const SizedBox(height: 24),
-
-            _buildControls(context, language),
-
-            const SizedBox(height: 28),
-
-            if (seaweeds.isEmpty) _buildEmptySearch() else _buildGrid(seaweeds),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.borderPrimary, width: 1.5),
-      ),
-      child: const Row(
+    return GuidePage(
+      navigation: widget.navigation,
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.menu_book_outlined, color: AppColors.primary, size: 32),
-
-          SizedBox(width: 16),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Seaweed Guide',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                SizedBox(height: 8),
-
-                Text(
-                  'Explore seaweed types, scientific names, '
-                  'local names, descriptions, habitats, '
-                  'identification features, and common uses.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
-                    height: 1.5,
-                  ),
-                ),
-              ],
+          if (widget.navigation != null) ...[
+            const GuideBackButton(toLanding: true),
+            const SizedBox(height: 24),
+          ],
+          const GuideHeader(),
+          _buildControls(context, language),
+          const SizedBox(height: 24),
+          if (seaweeds.isEmpty)
+            _buildEmptySearch()
+          else ...[
+            Text(
+              '${seaweeds.length} ${seaweeds.length == 1 ? "entry" : "entries"}',
+              semanticsLabel: '${seaweeds.length} guide results',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
+            const SizedBox(height: 14),
+            _buildGrid(seaweeds),
+          ],
         ],
       ),
     );
@@ -161,7 +110,9 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
             });
           },
           decoration: InputDecoration(
-            hintText: 'Search by scientific or local name...',
+            hintText: isCompact
+                ? 'Search by name'
+                : 'Search by scientific or local name...',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _searchQuery.isEmpty
                 ? null
@@ -179,7 +130,7 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
           ),
         );
 
-        final languageSelector = _LanguageSelector(
+        final languageSelector = GuideLanguageSelector(
           selectedLanguage: selectedLanguage,
         );
 
@@ -213,47 +164,30 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
 
-        int columnCount;
-
-        if (width >= 1100) {
-          columnCount = 3;
-        } else if (width >= 700) {
-          columnCount = 2;
-        } else {
-          columnCount = 1;
-        }
-
-        const crossAxisSpacing = 18.0;
-
-        final totalSpacing = crossAxisSpacing * (columnCount - 1);
-
-        final cardWidth = (width - totalSpacing) / columnCount;
-
-        final imageHeight = cardWidth * 9 / 16;
-
-        final cardHeight = imageHeight + 205;
-
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: seaweeds.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columnCount,
-            crossAxisSpacing: crossAxisSpacing,
-            mainAxisSpacing: 18,
-            mainAxisExtent: cardHeight,
-          ),
-
-          itemBuilder: (context, index) {
-            final seaweed = seaweeds[index];
-
-            return SeaweedCard(
-              seaweed: seaweed,
-              onTap: () {
-                _openSeaweedDetails(context, seaweed);
-              },
-            );
-          },
+        final columns = ((width + 20) / 316).floor().clamp(1, 4);
+        return Column(
+          spacing: 20,
+          children: [
+            for (var start = 0; start < seaweeds.length; start += columns)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 20,
+                  children: [
+                    for (var i = start; i < start + columns; i++)
+                      Expanded(
+                        child: i >= seaweeds.length
+                            ? const SizedBox.shrink()
+                            : SeaweedCard(
+                                seaweed: seaweeds[i],
+                                onTap: () =>
+                                    _openSeaweedDetails(context, seaweeds[i]),
+                              ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
         );
       },
     );
@@ -279,51 +213,10 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
 
   void _openSeaweedDetails(BuildContext context, SeaweedInfo seaweed) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => SeaweedDetailScreen(seaweed: seaweed)),
-    );
-  }
-}
-
-class _LanguageSelector extends StatelessWidget {
-  final SeaweedLanguage selectedLanguage;
-
-  const _LanguageSelector({required this.selectedLanguage});
-
-  @override
-  Widget build(BuildContext context) {
-    return SegmentedButton<SeaweedLanguage>(
-      segments: SeaweedLanguage.values.map((language) {
-        return ButtonSegment<SeaweedLanguage>(
-          value: language,
-          label: Text(language.label),
-        );
-      }).toList(),
-      selected: {selectedLanguage},
-      showSelectedIcon: false,
-      onSelectionChanged: (selection) {
-        if (selection.isEmpty) {
-          return;
-        }
-
-        context.read<SeaweedLanguageProvider>().setLanguage(selection.first);
-      },
-      style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return AppColors.primaryDark;
-          }
-
-          return AppColors.surface;
-        }),
-        foregroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return AppColors.primary;
-          }
-
-          return AppColors.textSecondary;
-        }),
-        side: WidgetStateProperty.all(
-          const BorderSide(color: AppColors.disabled),
+      MaterialPageRoute(
+        builder: (_) => SeaweedDetailScreen(
+          seaweed: seaweed,
+          navigation: widget.navigation,
         ),
       ),
     );

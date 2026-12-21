@@ -32,17 +32,25 @@ class GusoApp extends StatelessWidget {
         title: 'gUSo',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.darkTheme,
-        home: const _SessionGate(),
+        routes: {'/': (_) => const _SessionGate()},
+        // Start with one public root, even when Chrome restores an auth URL.
+        // The session gate decides whether to resume that URL or the workspace.
+        onGenerateInitialRoutes: (name) => [
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/'),
+            builder: (_) => _SessionGate(initialPath: Uri.tryParse(name)?.path),
+          ),
+        ],
       ),
     );
   }
 }
 
-
 /// Direct users to the landing page unless a restored JWT is accepted by
 /// FastAPI. The token's presence alone is never sufficient.
 class _SessionGate extends StatefulWidget {
-  const _SessionGate();
+  const _SessionGate({this.initialPath});
+  final String? initialPath;
 
   @override
   State<_SessionGate> createState() => _SessionGateState();
@@ -55,7 +63,14 @@ class _SessionGateState extends State<_SessionGate> {
     try {
       final hasStoredSession = await AuthService.restoreSession();
       if (!hasStoredSession) return false;
-      return await const AuthService().validateSession();
+      if (!mounted) return false;
+      return await const AuthService().validateSession(
+        onHistory: (body) {
+          if (mounted) {
+            context.read<ClassificationProvider>().restoreHistory(body);
+          }
+        },
+      );
     } catch (error) {
       // Fail closed when the server is unavailable. AuthService keeps the
       // token on transient errors, so it can be checked on a later refresh.
@@ -77,7 +92,7 @@ class _SessionGateState extends State<_SessionGate> {
 
         return snapshot.data == true
             ? const HomeScreen()
-            : const LandingScreen();
+            : LandingScreen(initialPath: widget.initialPath);
       },
     );
   }

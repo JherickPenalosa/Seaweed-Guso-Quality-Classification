@@ -2,101 +2,92 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
+import '../../widgets/seaweed_guide/guide_page.dart';
 import '../../models/seaweed_info.dart';
 import '../../providers/seaweed_language_provider.dart';
 
 class SeaweedDetailScreen extends StatelessWidget {
   final SeaweedInfo seaweed;
+  final GuideNavigation? navigation;
+  final bool fromLanding;
 
   const SeaweedDetailScreen({
     super.key,
+    this.navigation,
+    this.fromLanding = false,
     required this.seaweed,
   });
 
   @override
   Widget build(BuildContext context) {
-    final language =
-        context.watch<SeaweedLanguageProvider>().language;
+    final language = context.watch<SeaweedLanguageProvider>().language;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildBackButton(context),
-
-            const SizedBox(height: 20),
-
-            _buildHeroSection(
-              context,
-              language,
-            ),
-
-            const SizedBox(height: 24),
-
-            _buildLanguageSelector(context, language),
-
-            const SizedBox(height: 24),
-
-            _buildInfoSection(
-              title: 'Description',
-              icon: Icons.menu_book_outlined,
-              content: seaweed.getDescription(language),
-            ),
-
-            const SizedBox(height: 18),
-
-            _buildInfoSection(
-              title: 'Identification',
-              icon: Icons.visibility_outlined,
-              content: seaweed.getIdentification(language),
-            ),
-
-            const SizedBox(height: 18),
-
-            _buildInfoSection(
-              title: 'Habitat',
-              icon: Icons.public_outlined,
-              content: seaweed.getHabitat(language),
-            ),
-
-            const SizedBox(height: 18),
-
-            _buildInfoSection(
-              title: 'Common Uses',
-              icon: Icons.eco_outlined,
-              content: seaweed.getUses(language),
-            ),
-
-            const SizedBox(height: 24),
-
-            _buildLocalNameNote(),
-          ],
+      body: SafeArea(
+        child: GuidePage(
+          navigation: navigation,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (navigation == null) const GuideHeader(),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 16,
+                runSpacing: 14,
+                children: [
+                  GuideBackButton(toLanding: fromLanding),
+                  GuideLanguageSelector(selectedLanguage: language),
+                ],
+              ),
+              const SizedBox(height: 28),
+              _buildHeroSection(context, language),
+              const SizedBox(height: 24),
+              LayoutBuilder(
+                builder: (context, bounds) {
+                  final sections = [
+                    _buildInfoSection(
+                      title: 'Identification',
+                      icon: Icons.visibility_outlined,
+                      content: seaweed.getIdentification(language),
+                    ),
+                    _buildInfoSection(
+                      title: 'Habitat',
+                      icon: Icons.public_outlined,
+                      content: seaweed.getHabitat(language),
+                    ),
+                    _buildInfoSection(
+                      title: 'Common Uses',
+                      icon: Icons.eco_outlined,
+                      content: seaweed.getUses(language),
+                    ),
+                  ];
+                  if (bounds.maxWidth < 1000) {
+                    return Column(spacing: 16, children: sections);
+                  }
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 18,
+                      children: [
+                        for (final section in sections)
+                          Expanded(child: section),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
+              _buildLocalNameNote(),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildBackButton(BuildContext context) {
-    return TextButton.icon(
-      onPressed: () {
-        Navigator.of(context).pop();
-      },
-      icon: const Icon(
-        Icons.arrow_back,
-      ),
-      label: const Text(
-        'Back to Seaweed Guide',
-      ),
-    );
-  }
-
-  Widget _buildHeroSection(
-    BuildContext context,
-    SeaweedLanguage language,
-  ) {
+  Widget _buildHeroSection(BuildContext context, SeaweedLanguage language) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 750;
@@ -107,29 +98,38 @@ class SeaweedDetailScreen extends StatelessWidget {
             height: height,
             decoration: BoxDecoration(
               color: AppColors.surfaceDark,
-              borderRadius: BorderRadius.circular(
-                AppRadius.large,
-              ),
-              border: Border.all(
-                color: AppColors.borderLight,
-                width: 2,
-              ),
+              borderRadius: BorderRadius.circular(AppRadius.large),
+              border: Border.all(color: AppColors.disabled, width: 1),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(
-                AppRadius.large - 2,
-              ),
+              borderRadius: BorderRadius.circular(AppRadius.large - 2),
               child: Image.asset(
                 seaweed.imagePath,
+                semanticLabel: seaweed.getName(language),
                 width: double.infinity,
                 height: double.infinity,
                 fit: BoxFit.cover,
-                errorBuilder: (
-                  context,
-                  error,
-                  stackTrace,
-                ) {
-                  return _buildImageFallback();
+                errorBuilder: (context, error, stackTrace) {
+                  return const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.image_not_supported_outlined,
+                          size: 54,
+                          color: AppColors.textMuted,
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          'Image not available',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
                 },
               ),
             ),
@@ -142,40 +142,30 @@ class SeaweedDetailScreen extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(
-                AppRadius.large,
-              ),
-              border: Border.all(
-                color: AppColors.borderPrimary,
-                width: 1.5,
-              ),
+              borderRadius: BorderRadius.circular(AppRadius.large),
+              border: Border.all(color: AppColors.disabled, width: 1.5),
             ),
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  seaweed.scientificName,
+                  seaweed.getName(language),
                   style: const TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                    fontStyle: FontStyle.italic,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-
-                const SizedBox(height: 10),
-
+                const SizedBox(height: 8),
                 Text(
-                  seaweed.getName(language),
+                  seaweed.scientificName,
                   style: const TextStyle(
                     color: AppColors.primary,
                     fontSize: 20,
-                    fontWeight: FontWeight.w600,
+                    fontStyle: FontStyle.italic,
                   ),
                 ),
-
                 const SizedBox(height: 18),
 
                 Text(
@@ -193,8 +183,7 @@ class SeaweedDetailScreen extends StatelessWidget {
 
         if (isCompact) {
           return Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               buildImage(280),
 
@@ -206,88 +195,16 @@ class SeaweedDetailScreen extends StatelessWidget {
         }
 
         return Row(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Expanded(
-              flex: 5,
-              child: buildImage(360),
-            ),
+            Expanded(flex: 5, child: buildImage(360)),
 
             const SizedBox(width: 24),
 
-            Expanded(
-              flex: 4,
-              child: buildInformation(),
-            ),
+            Expanded(flex: 4, child: buildInformation()),
           ],
         );
       },
-    );
-  }
-
-  Widget _buildLanguageSelector(
-    BuildContext context,
-    SeaweedLanguage selectedLanguage,
-  ) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: SegmentedButton<SeaweedLanguage>(
-        segments:
-            SeaweedLanguage.values.map((language) {
-          return ButtonSegment<SeaweedLanguage>(
-            value: language,
-            label: Text(
-              language.label,
-            ),
-          );
-        }).toList(),
-        selected: {
-          selectedLanguage,
-        },
-        showSelectedIcon: false,
-        onSelectionChanged: (selection) {
-          if (selection.isEmpty) {
-            return;
-          }
-
-          context
-              .read<SeaweedLanguageProvider>()
-              .setLanguage(
-                selection.first,
-              );
-        },
-        style: ButtonStyle(
-          backgroundColor:
-              WidgetStateProperty.resolveWith(
-            (states) {
-              if (
-                  states.contains(
-                    WidgetState.selected,
-                  )
-              ) {
-                return AppColors.primaryDark;
-              }
-
-              return AppColors.surface;
-            },
-          ),
-          foregroundColor:
-              WidgetStateProperty.resolveWith(
-            (states) {
-              if (
-                  states.contains(
-                    WidgetState.selected,
-                  )
-              ) {
-                return AppColors.primary;
-              }
-
-              return AppColors.textSecondary;
-            },
-          ),
-        ),
-      ),
     );
   }
 
@@ -296,50 +213,32 @@ class SeaweedDetailScreen extends StatelessWidget {
     required IconData icon,
     required String content,
   }) {
-
-    final displayContent =
-    content.trim().isEmpty
-        ? 'Information is currently unavailable.'
-        : content;
-
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(
-          AppRadius.large,
-        ),
-        border: Border.all(
-          color: AppColors.disabled,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        border: Border.all(color: AppColors.disabled),
       ),
       child: Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: 46,
             height: 46,
             decoration: BoxDecoration(
               color: AppColors.primaryDark,
-              borderRadius: BorderRadius.circular(
-                AppRadius.medium,
-              ),
+              borderRadius: BorderRadius.circular(AppRadius.medium),
             ),
-            child: Icon(
-              icon,
-              color: AppColors.primary,
-              size: 23,
-            ),
+            child: Icon(icon, color: AppColors.primary, size: 23),
           ),
 
           const SizedBox(width: 16),
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
@@ -353,7 +252,7 @@ class SeaweedDetailScreen extends StatelessWidget {
                 const SizedBox(height: 8),
 
                 Text(
-                  displayContent,
+                  content,
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 15,
@@ -374,22 +273,13 @@ class SeaweedDetailScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surfaceDark,
-        borderRadius: BorderRadius.circular(
-          AppRadius.medium,
-        ),
-        border: Border.all(
-          color: AppColors.disabled,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+        border: Border.all(color: AppColors.disabled),
       ),
       child: const Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.info_outline,
-            color: AppColors.primary,
-            size: 20,
-          ),
+          Icon(Icons.info_outline, color: AppColors.primary, size: 20),
 
           SizedBox(width: 12),
 
@@ -404,40 +294,6 @@ class SeaweedDetailScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildImageFallback() {
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      color: AppColors.surfaceDark,
-      alignment: Alignment.center,
-      child: const Padding(
-        padding: EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.image_not_supported_outlined,
-              size: 54,
-              color: AppColors.textMuted,
-            ),
-
-            SizedBox(height: 12),
-
-            Text(
-              'Image unavailable',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

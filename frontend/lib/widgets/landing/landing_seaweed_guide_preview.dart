@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../seaweed_guide/guide_page.dart';
 import '../../data/seaweed_data.dart';
 import '../../models/seaweed_info.dart';
 import '../../screens/seaweed_guide/seaweed_detail_screen.dart';
@@ -8,12 +9,14 @@ import '../../screens/seaweed_guide/seaweed_detail_screen.dart';
 class LandingSeaweedGuidePreview extends StatelessWidget {
   const LandingSeaweedGuidePreview({
     super.key,
+    this.detailsNavigation,
     required this.desktopBreakpoint,
     required this.mobileBreakpoint,
     required this.maxContentWidth,
     required this.onExploreGuidePressed,
   });
 
+  final GuideNavigation? detailsNavigation;
   final double desktopBreakpoint;
   final double mobileBreakpoint;
   final double maxContentWidth;
@@ -66,18 +69,19 @@ class LandingSeaweedGuidePreview extends StatelessWidget {
                       children: [
                         const _GuideHeader(),
 
-                        SizedBox(height: isMobile ? 40 : 56),
+                        SizedBox(height: isMobile ? 36 : 48),
 
                         if (guso != null)
                           _FeaturedGusoLayout(
                             seaweed: guso,
+                            detailsNavigation: detailsNavigation,
                             isDesktop: isDesktop,
                             isMobile: isMobile,
                           )
                         else
                           const _FallbackPanel(),
 
-                        SizedBox(height: isMobile ? 32 : 42),
+                        SizedBox(height: isMobile ? 24 : 32),
 
                         _GuideActionStrip(
                           onExploreGuidePressed: onExploreGuidePressed,
@@ -179,9 +183,7 @@ class _GuideHeader extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
           child: const Text(
-            'Explore focused information about guso and learn about '
-            'the visible characteristics that support image-based '
-            'quality assessment.',
+            'Take a closer look at guso, then explore other seaweeds by their local and scientific names.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.textSecondary,
@@ -196,7 +198,9 @@ class _GuideHeader extends StatelessWidget {
 }
 
 class _FeaturedGusoLayout extends StatelessWidget {
+  final GuideNavigation? detailsNavigation;
   const _FeaturedGusoLayout({
+    this.detailsNavigation,
     required this.seaweed,
     required this.isDesktop,
     required this.isMobile,
@@ -209,18 +213,27 @@ class _FeaturedGusoLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isDesktop) {
-      return SizedBox(
-        height: 430,
+      return IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(flex: 11, child: _GusoImagePanel(seaweed: seaweed)),
+            Expanded(
+              flex: 11,
+              child: SizedBox(
+                height: 390,
+                child: _GusoImagePanel(seaweed: seaweed),
+              ),
+            ),
 
-            const SizedBox(width: 34),
+            const SizedBox(width: 28),
 
             Expanded(
               flex: 9,
-              child: _GusoInformationPanel(seaweed: seaweed, fillHeight: true),
+              child: _GusoInformationPanel(
+                detailsNavigation: detailsNavigation,
+                seaweed: seaweed,
+                fillHeight: true,
+              ),
             ),
           ],
         ),
@@ -237,7 +250,11 @@ class _FeaturedGusoLayout extends StatelessWidget {
 
         const SizedBox(height: 24),
 
-        _GusoInformationPanel(seaweed: seaweed, fillHeight: false),
+        _GusoInformationPanel(
+          detailsNavigation: detailsNavigation,
+          seaweed: seaweed,
+          fillHeight: false,
+        ),
       ],
     );
   }
@@ -361,7 +378,7 @@ class _GusoImagePanel extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Image-Based Guso Learning',
+                            'Look closely',
                             style: TextStyle(
                               color: AppColors.textPrimary,
                               fontSize: 15,
@@ -372,7 +389,7 @@ class _GusoImagePanel extends StatelessWidget {
                           SizedBox(height: 4),
 
                           Text(
-                            'Learn what visible characteristics matter when assessing guso quality.',
+                            'Notice the shape and texture of the branches.',
                             style: TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 13,
@@ -394,7 +411,9 @@ class _GusoImagePanel extends StatelessWidget {
 }
 
 class _GusoInformationPanel extends StatelessWidget {
+  final GuideNavigation? detailsNavigation;
   const _GusoInformationPanel({
+    this.detailsNavigation,
     required this.seaweed,
     required this.fillHeight,
   });
@@ -406,8 +425,7 @@ class _GusoInformationPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      height: fillHeight ? double.infinity : null,
-      padding: const EdgeInsets.all(30),
+      padding: EdgeInsets.all(fillHeight ? 28 : 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.48)),
@@ -471,9 +489,8 @@ class _GusoInformationPanel extends StatelessWidget {
           const SizedBox(height: 24),
 
           const Text(
-            'The Guso Guide provides focused educational information '
-            'about the visible characteristics and quality indicators '
-            'relevant to image-based assessment.',
+            'Learn how to recognize guso by its branching shape, where it grows, '
+            'and how people use it.',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 15,
@@ -481,7 +498,7 @@ class _GusoInformationPanel extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 26),
+          const SizedBox(height: 20),
 
           const Wrap(
             spacing: 10,
@@ -494,14 +511,19 @@ class _GusoInformationPanel extends StatelessWidget {
             ],
           ),
 
-          if (fillHeight) const Spacer() else const SizedBox(height: 30),
+          const SizedBox(height: 24),
+          if (fillHeight) const Spacer(),
 
           OutlinedButton.icon(
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) {
-                    return SeaweedDetailScreen(seaweed: seaweed);
+                    return SeaweedDetailScreen(
+                      seaweed: seaweed,
+                      navigation: detailsNavigation,
+                      fromLanding: true,
+                    );
                   },
                 ),
               );
@@ -511,11 +533,12 @@ class _GusoInformationPanel extends StatelessWidget {
               side: BorderSide(
                 color: AppColors.primary.withValues(alpha: 0.72),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             ),
-            icon: const Icon(Icons.arrow_forward_rounded),
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(Icons.arrow_forward_rounded, size: 19),
             label: const Text(
-              'VIEW GUSO DETAILS',
+              'View guso details',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
@@ -611,7 +634,7 @@ class _GuideActionStrip extends StatelessWidget {
                 const SizedBox(height: 14),
 
                 const Text(
-                  'Explore focused information about Guso.',
+                  'Browse the guide in English, Filipino, or Bisaya.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppColors.textPrimary,
@@ -640,7 +663,7 @@ class _GuideActionStrip extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Continue Exploring Guso',
+                        'Explore other seaweeds',
                         style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 18,
@@ -651,7 +674,7 @@ class _GuideActionStrip extends StatelessWidget {
                       SizedBox(height: 5),
 
                       Text(
-                        'Open the complete guide for focused guso information and educational details.',
+                        'Search by name and read the guide in English, Filipino, or Bisaya.',
                         style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 14,
@@ -685,7 +708,7 @@ class _ExploreButton extends StatelessWidget {
 
         backgroundColor: WidgetStateProperty.resolveWith<Color>((states) {
           if (states.contains(WidgetState.hovered)) {
-            return Colors.white;
+            return Color.lerp(AppColors.primary, Colors.white, 0.18)!;
           }
 
           return AppColors.primary;
@@ -694,7 +717,7 @@ class _ExploreButton extends StatelessWidget {
         foregroundColor: const WidgetStatePropertyAll(Colors.black),
 
         padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         ),
 
         shape: WidgetStatePropertyAll(
@@ -703,9 +726,10 @@ class _ExploreButton extends StatelessWidget {
           ),
         ),
       ),
-      icon: const Icon(Icons.arrow_forward_rounded),
+      iconAlignment: IconAlignment.end,
+      icon: const Icon(Icons.arrow_forward_rounded, size: 19),
       label: const Text(
-        'EXPLORE SEAWEED GUIDE',
+        'Explore seaweed guide',
         style: TextStyle(fontWeight: FontWeight.bold),
       ),
     );

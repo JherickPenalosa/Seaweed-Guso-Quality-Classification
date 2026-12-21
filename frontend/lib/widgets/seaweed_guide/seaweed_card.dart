@@ -15,148 +15,95 @@ class SeaweedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final language = context.watch<SeaweedLanguageProvider>().language;
 
+    final name = seaweed.getName(language);
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.large),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        side: const BorderSide(color: Colors.white12),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.large),
-            border: Border.all(color: AppColors.disabled, width: 1),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Image
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(AppRadius.large),
-                    topRight: Radius.circular(AppRadius.large),
+        hoverColor: AppColors.primary.withValues(alpha: 0.07),
+        focusColor: AppColors.primary.withValues(alpha: 0.15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Image.asset(
+                seaweed.imagePath,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => const Center(
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    color: AppColors.textSecondary,
                   ),
-                  child: Container(
-                    color: AppColors.surfaceDark,
-                    child: Image.asset(
-                      seaweed.imagePath,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return _buildImageFallback();
-                      },
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-              ),
-
-              // Card information
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        seaweed.scientificName,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-
-                      const SizedBox(height: 7),
-
-                      Text(
-                        seaweed.getName(language),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      Text(
-                        seaweed.getDescription(language),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
-                          height: 1.4,
-                        ),
-                      ),
-
-                      const Spacer(),
-
-                      const SizedBox(height: 14),
-
-                      Row(
-                        children: [
-                          const Spacer(),
-
-                          TextButton.icon(
-                            onPressed: onTap,
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 36),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            iconAlignment: IconAlignment.end,
-                            icon: const Icon(Icons.arrow_forward, size: 17),
-                            label: const Text('View More'),
-                          ),
-                        ],
-                      ),
-                    ],
+                  const SizedBox(height: 6),
+                  Text(
+                    seaweed.scientificName,
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 16,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  Text(
+                    seaweed
+                        .getDescription(language)
+                        .split('. ')
+                        .first
+                        .replaceFirst(RegExp(r'\.?$'), '.'),
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 15,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildImageFallback() {
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      color: AppColors.surfaceDark,
-      alignment: Alignment.center,
-      child: const Padding(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.image_not_supported_outlined,
-              color: AppColors.textMuted,
-              size: 42,
             ),
-
-            SizedBox(height: 10),
-
-            Text(
-              'Image unavailable',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+            const Spacer(),
+            const SizedBox(height: 20),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      'View details',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    color: AppColors.primary,
+                    size: 18,
+                  ),
+                ],
               ),
             ),
           ],

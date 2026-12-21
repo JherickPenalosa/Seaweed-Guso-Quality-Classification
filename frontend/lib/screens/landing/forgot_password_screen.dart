@@ -11,12 +11,7 @@ enum ForgotPasswordReturnAction { login, register }
 enum _RecoveryStage { requestCode, resetPassword }
 
 class ForgotPasswordScreen extends StatefulWidget {
-  const ForgotPasswordScreen({super.key, this.onRecoverySubmitted});
-
-  // Kept for compatibility with the existing LandingScreen (File 112).
-  // The old landing callback displays a placeholder and is deliberately
-  // not called; this screen now handles both recovery API requests itself.
-  final void Function(String identifier)? onRecoverySubmitted;
+  const ForgotPasswordScreen({super.key});
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -103,7 +98,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     try {
       await _authService.requestPasswordReset(identifier: identifier);
-      if (!mounted) return;
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
       setState(() {
         _requestedIdentifier = identifier;
         _stage = _RecoveryStage.resetPassword;
@@ -153,7 +148,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         newPassword: newPassword,
         confirmPassword: confirmPassword,
       );
-      if (!mounted) return;
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
 
       // Do not retain the OTP or new password after a successful reset.
       _codeController.clear();
@@ -186,7 +181,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ],
         ),
       );
-      if (!mounted) return;
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
       Navigator.of(context).pop(ForgotPasswordReturnAction.login);
     } catch (error) {
       _showFeedback(_messageFrom(error));
@@ -210,7 +205,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   InputDecoration _inputDecoration(String hint, IconData icon) =>
-      InputDecoration(hintText: hint, prefixIcon: Icon(icon));
+      InputDecoration(
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelText: hint,
+        prefixIcon: Icon(icon),
+      );
 
   Widget _primaryAction({
     required String label,
@@ -247,7 +246,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : Icon(icon),
-        label: Text(_busy ? 'PLEASE WAIT...' : label),
+        label: Text(_busy ? 'Please wait...' : label),
       ),
     );
   }
@@ -281,7 +280,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         const SizedBox(height: 24),
         _primaryAction(
-          label: 'SEND RECOVERY CODE',
+          label: 'Send recovery code',
           icon: Icons.send_outlined,
           onPressed: () => _requestCode(),
         ),
@@ -388,7 +387,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         const SizedBox(height: 24),
         _primaryAction(
-          label: 'RESET PASSWORD',
+          label: 'Reset password',
           icon: Icons.lock_reset_rounded,
           onPressed: () => _confirmReset(),
         ),
@@ -426,7 +425,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               onPressed: _busy
                   ? null
                   : () => _backToLanding(ForgotPasswordReturnAction.login),
-              child: const Text('Login'),
+              child: const Text('Log in'),
             ),
           ],
         ),
@@ -452,114 +451,44 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.fromARGB(255, 2, 76, 2),
-              Color(0xFF0B2D0D),
-              Color(0xFF001000),
-            ],
-            stops: [0.0, 0.48, 1.0],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          _stage == _RecoveryStage.requestCode
+              ? 'Forgot password?'
+              : 'Reset your password',
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
           ),
         ),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(32),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-                  border: Border.all(
-                    color: AppColors.borderPrimary,
-                    width: 1.5,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Back to login',
-                          onPressed: _busy
-                              ? null
-                              : () => _backToLanding(
-                                  ForgotPasswordReturnAction.login,
-                                ),
-                          icon: const Icon(
-                            Icons.arrow_back_rounded,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const Spacer(),
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryDark,
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.medium,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.lock_reset_rounded,
-                            color: AppColors.primary,
-                            size: 24,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 26),
-                    Text(
-                      _stage == _RecoveryStage.requestCode
-                          ? 'Forgot Password?'
-                          : 'Reset Your Password',
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    if (_feedback != null) ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryDark,
-                          borderRadius: BorderRadius.circular(AppRadius.medium),
-                        ),
-                        child: Text(
-                          _feedback!,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            height: 1.45,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                    ],
-                    if (_stage == _RecoveryStage.requestCode)
-                      _requestForm()
-                    else
-                      _resetForm(),
-                    _navigationLinks(),
-                  ],
-                ),
+        const SizedBox(height: 14),
+        if (_feedback != null) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.primaryDark,
+              borderRadius: BorderRadius.circular(AppRadius.medium),
+            ),
+            child: Text(
+              _feedback!,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                height: 1.45,
               ),
             ),
           ),
-        ),
-      ),
+          const SizedBox(height: 18),
+        ],
+        if (_stage == _RecoveryStage.requestCode)
+          _requestForm()
+        else
+          _resetForm(),
+        _navigationLinks(),
+      ],
     );
   }
 }

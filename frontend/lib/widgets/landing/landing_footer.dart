@@ -37,95 +37,80 @@ class LandingFooter extends StatelessWidget {
         final horizontalPadding = isDesktop
             ? 64.0
             : isMobile
-                ? 20.0
-                : 36.0;
+            ? 20.0
+            : 36.0;
 
-        final verticalPadding = isMobile ? 48.0 : 64.0;
+        final verticalPadding = isMobile ? 32.0 : 44.0;
 
         return Container(
           width: double.infinity,
           decoration: const BoxDecoration(
             color: AppColors.sidebar,
-            border: Border(
-              top: BorderSide(
-                color: AppColors.disabled,
-              ),
-            ),
+            border: Border(top: BorderSide(color: AppColors.disabled)),
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: maxContentWidth,
-              ),
+              constraints: BoxConstraints(maxWidth: maxContentWidth),
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: horizontalPadding,
-                  vertical: verticalPadding,
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  verticalPadding,
+                  horizontalPadding,
+                  24,
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     isDesktop
                         ? Row(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Expanded(
-                                flex: 5,
-                                child: _FooterBrand(),
-                              ),
+                              const Expanded(flex: 5, child: _FooterBrand()),
                               const SizedBox(width: 56),
                               Expanded(
                                 flex: 3,
                                 child: _FooterLinks(
                                   onHomePressed: onHomePressed,
                                   onAboutPressed: onAboutPressed,
-                                  onHowItWorksPressed:
-                                      onHowItWorksPressed,
-                                  onSeaweedGuidePressed:
-                                      onSeaweedGuidePressed,
+                                  onHowItWorksPressed: onHowItWorksPressed,
+                                  onSeaweedGuidePressed: onSeaweedGuidePressed,
                                 ),
                               ),
                               const SizedBox(width: 56),
                               Expanded(
                                 flex: 4,
                                 child: _FooterAction(
-                                  onGetStartedPressed:
-                                      onGetStartedPressed,
+                                  onGetStartedPressed: onGetStartedPressed,
                                 ),
                               ),
                             ],
                           )
                         : Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const _FooterBrand(),
-                              const SizedBox(height: 40),
+                              const SizedBox(height: 26),
                               _FooterLinks(
+                                direction: Axis.horizontal,
                                 onHomePressed: onHomePressed,
                                 onAboutPressed: onAboutPressed,
-                                onHowItWorksPressed:
-                                    onHowItWorksPressed,
-                                onSeaweedGuidePressed:
-                                    onSeaweedGuidePressed,
+                                onHowItWorksPressed: onHowItWorksPressed,
+                                onSeaweedGuidePressed: onSeaweedGuidePressed,
                               ),
-                              const SizedBox(height: 40),
+                              const SizedBox(height: 26),
                               _FooterAction(
-                                onGetStartedPressed:
-                                    onGetStartedPressed,
+                                onGetStartedPressed: onGetStartedPressed,
                               ),
                             ],
                           ),
 
-                    const SizedBox(height: 48),
+                    const SizedBox(height: 28),
 
-                    const Divider(),
+                    const Divider(height: 1, color: Colors.white24),
 
                     const SizedBox(height: 20),
 
-                    _FooterBottom(
-                      isMobile: isMobile,
-                    ),
+                    LandingFooterBottom(isMobile: isMobile),
                   ],
                 ),
               ),
@@ -147,15 +132,12 @@ class _FooterBrand extends StatelessWidget {
       children: [
         const _FooterLogo(),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
 
         ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 430,
-          ),
+          constraints: const BoxConstraints(maxWidth: 430),
           child: const Text(
-            'AI-powered seaweed quality classification and educational '
-            'guidance designed around Guso and related seaweed types.',
+            'Assess guso quality from a photo and explore seaweed varieties in English, Filipino, or Bisaya.',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 14,
@@ -210,7 +192,9 @@ class _FooterLogo extends StatelessWidget {
 }
 
 class _FooterLinks extends StatelessWidget {
+  final Axis direction;
   const _FooterLinks({
+    this.direction = Axis.vertical,
     required this.onHomePressed,
     required this.onAboutPressed,
     required this.onHowItWorksPressed,
@@ -235,22 +219,20 @@ class _FooterLinks extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 16),
-        _FooterLink(
-          label: 'Home',
-          onPressed: onHomePressed,
-        ),
-        _FooterLink(
-          label: 'About',
-          onPressed: onAboutPressed,
-        ),
-        _FooterLink(
-          label: 'How It Works',
-          onPressed: onHowItWorksPressed,
-        ),
-        _FooterLink(
-          label: 'Seaweed Guide',
-          onPressed: onSeaweedGuidePressed,
+        const SizedBox(height: 6),
+        Wrap(
+          direction: direction,
+          spacing: 0,
+          runSpacing: 4,
+          children: [
+            _FooterLink(label: 'Home', onPressed: onHomePressed),
+            _FooterLink(label: 'About', onPressed: onAboutPressed),
+            _FooterLink(label: 'How It Works', onPressed: onHowItWorksPressed),
+            _FooterLink(
+              label: 'Seaweed Guide',
+              onPressed: onSeaweedGuidePressed,
+            ),
+          ],
         ),
       ],
     );
@@ -258,43 +240,39 @@ class _FooterLinks extends StatelessWidget {
 }
 
 class _FooterLink extends StatelessWidget {
-  const _FooterLink({
-    required this.label,
-    required this.onPressed,
-  });
+  const _FooterLink({required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.textSecondary,
-          padding: const EdgeInsets.symmetric(
-            vertical: 8,
-          ),
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    return TextButton(
+      onPressed: onPressed,
+      style: ButtonStyle(
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.hovered) ||
+                  states.contains(WidgetState.focused)
+              ? AppColors.primary
+              : AppColors.textSecondary,
         ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-          ),
+        minimumSize: const WidgetStatePropertyAll(Size(0, 36)),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.only(right: 16, top: 6, bottom: 6),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
       ),
+      child: Text(label, style: const TextStyle(fontSize: 15)),
     );
   }
 }
 
 class _FooterAction extends StatelessWidget {
-  const _FooterAction({
-    required this.onGetStartedPressed,
-  });
+  const _FooterAction({required this.onGetStartedPressed});
 
   final VoidCallback onGetStartedPressed;
 
@@ -304,20 +282,16 @@ class _FooterAction extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(
-          AppRadius.large,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.large),
         border: Border.all(
-          color: AppColors.borderPrimary.withValues(
-            alpha: 0.35,
-          ),
+          color: AppColors.borderPrimary.withValues(alpha: 0.35),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Ready to Explore gUSo?',
+            'Ready to assess your guso?',
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 18,
@@ -328,8 +302,7 @@ class _FooterAction extends StatelessWidget {
           const SizedBox(height: 10),
 
           const Text(
-            'Start using the system or explore the available seaweed '
-            'information to learn more.',
+            'Create an account to classify photos and save your results.',
             style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 14,
@@ -339,14 +312,24 @@ class _FooterAction extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          ElevatedButton.icon(
+          FilledButton.icon(
             onPressed: onGetStartedPressed,
-            icon: const Icon(
-              Icons.arrow_forward_rounded,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.background,
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-            label: const Text(
-              'GET STARTED',
-            ),
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+            label: const Text('Get started'),
           ),
         ],
       ),
@@ -354,10 +337,8 @@ class _FooterAction extends StatelessWidget {
   }
 }
 
-class _FooterBottom extends StatelessWidget {
-  const _FooterBottom({
-    required this.isMobile,
-  });
+class LandingFooterBottom extends StatelessWidget {
+  const LandingFooterBottom({super.key, required this.isMobile});
 
   final bool isMobile;
 
@@ -365,37 +346,26 @@ class _FooterBottom extends StatelessWidget {
   Widget build(BuildContext context) {
     final copyright = Text(
       '© ${DateTime.now().year} gUSo. All rights reserved.',
-      style: const TextStyle(
-        color: AppColors.textMuted,
-        fontSize: 12,
-      ),
+      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
     );
 
     const projectNote = Text(
       'Seaweed Quality Classification & Guide',
-      style: TextStyle(
-        color: AppColors.textMuted,
-        fontSize: 12,
-      ),
+      style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
     );
 
     if (isMobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          copyright,
-          const SizedBox(height: 8),
-          projectNote,
-        ],
+        children: [copyright, const SizedBox(height: 8), projectNote],
       );
     }
 
-    return Row(
-      children: [
-        copyright,
-        const Spacer(),
-        projectNote,
-      ],
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 20,
+      runSpacing: 8,
+      children: [copyright, projectNote],
     );
   }
 }

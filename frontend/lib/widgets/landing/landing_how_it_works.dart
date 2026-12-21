@@ -59,7 +59,7 @@ class LandingHowItWorks extends StatelessWidget {
                       children: [
                         const _SectionHeader(),
 
-                        SizedBox(height: isMobile ? 42 : 58),
+                        SizedBox(height: isMobile ? 36 : 48),
 
                         _ProcessLayout(
                           isDesktop: isDesktop,
@@ -125,12 +125,12 @@ class _SectionHeader extends StatelessWidget {
         const Text.rich(
           TextSpan(
             children: [
-              TextSpan(text: 'From Image to Clear '),
+              TextSpan(text: 'From Image to '),
               TextSpan(
                 text: 'Guso',
                 style: TextStyle(color: AppColors.primary),
               ),
-              TextSpan(text: ' Quality Insights'),
+              TextSpan(text: ' Quality Assessment'),
             ],
           ),
           textAlign: TextAlign.center,
@@ -148,9 +148,8 @@ class _SectionHeader extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
           child: const Text(
-            'gUSo keeps the classification process simple. Upload a clear '
-            'guso image, let the system analyze its visible characteristics, '
-            'and review the structured result.',
+            'Assess your guso in four steps, from uploading a photo '
+            'to saving your results.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.textSecondary,
@@ -176,27 +175,29 @@ class _ProcessLayout extends StatelessWidget {
       const _ProcessStep(
         number: '01',
         icon: Icons.upload_file_outlined,
-        title: 'Upload',
+        title: 'Upload Image',
         description:
-            'Choose a clear image of the guso sample you want to assess.',
+            'Choose a clear, well-lit photo of the guso you want to assess.',
       ),
       const _ProcessStep(
         number: '02',
         icon: Icons.image_search_outlined,
-        title: 'Analyze',
-        description: 'The system processes visible image characteristics for classification.',
+        title: 'AI Analysis',
+        description: 'gUSo checks for seaweed in your photo and assesses its visible quality.',
       ),
       const _ProcessStep(
         number: '03',
         icon: Icons.bar_chart_rounded,
-        title: 'View Results',
-        description: 'Review quality, freshness, confidence, image condition, and visible traits.',
+        title: 'Review Results',
+        description:
+            'Review the predicted grade, confidence score, and visible traits.',
       ),
       const _ProcessStep(
         number: '04',
         icon: Icons.bookmark_border_rounded,
         title: 'Save or Continue',
-        description: 'Save the result for later review or upload another image for assessment.',
+        description:
+            'Save your result to History or upload another photo to assess.',
       ),
     ];
 
@@ -215,33 +216,22 @@ class _ProcessLayout extends StatelessWidget {
       );
     }
 
-    if (!isDesktop) {
-      return Wrap(
-        spacing: 22,
-        runSpacing: 22,
-        children: [
-          for (final step in steps)
-            SizedBox(width: 330, height: 320, child: step),
-        ],
-      );
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final columns = isDesktop ? 4 : 2;
+    return Column(
+      spacing: 22,
       children: [
-        Expanded(child: SizedBox(height: 328, child: steps[0])),
-
-        const _HorizontalConnector(),
-
-        Expanded(child: SizedBox(height: 328, child: steps[1])),
-
-        const _HorizontalConnector(),
-
-        Expanded(child: SizedBox(height: 328, child: steps[2])),
-
-        const _HorizontalConnector(),
-
-        Expanded(child: SizedBox(height: 328, child: steps[3])),
+        for (var start = 0; start < steps.length; start += columns)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = start; i < start + columns; i++) ...[
+                  if (i > start) const _HorizontalConnector(),
+                  Expanded(child: steps[i]),
+                ],
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -281,11 +271,11 @@ class _ProcessStepState extends State<_ProcessStep> {
         });
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         width: double.infinity,
-        padding: const EdgeInsets.all(28),
-        transform: Matrix4.translationValues(0, _hovered ? -5 : 0, 0),
+        padding: const EdgeInsets.all(24),
+        transform: Matrix4.translationValues(0, _hovered ? -4 : 0, 0),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.large),
           border: Border.all(
@@ -342,8 +332,8 @@ class _ProcessStepState extends State<_ProcessStep> {
                 Row(
                   children: [
                     Container(
-                      width: 60,
-                      height: 60,
+                      width: 52,
+                      height: 52,
                       decoration: BoxDecoration(
                         color: AppColors.primaryDark,
                         borderRadius: BorderRadius.circular(AppRadius.medium),
@@ -354,7 +344,7 @@ class _ProcessStepState extends State<_ProcessStep> {
                       child: Icon(
                         widget.icon,
                         color: AppColors.primary,
-                        size: 30,
+                        size: 26,
                       ),
                     ),
 
@@ -371,7 +361,7 @@ class _ProcessStepState extends State<_ProcessStep> {
                   ],
                 ),
 
-                const SizedBox(height: 30),
+                const SizedBox(height: 20),
 
                 Text(
                   widget.title,
@@ -383,7 +373,7 @@ class _ProcessStepState extends State<_ProcessStep> {
                   ),
                 ),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
 
                 Text(
                   widget.description,
@@ -408,7 +398,7 @@ class _HorizontalConnector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 54,
+      width: 46,
       child: Row(
         children: [
           Expanded(
@@ -431,7 +421,10 @@ class _HorizontalConnector extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: const Color(0xFF061806),
-              border: Border.all(color: AppColors.primary, width: 1.6),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.75),
+                width: 1.2,
+              ),
               boxShadow: [
                 BoxShadow(
                   color: AppColors.primary.withValues(alpha: 0.12),
@@ -484,7 +477,10 @@ class _VerticalConnector extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: const Color(0xFF061806),
-            border: Border.all(color: AppColors.primary, width: 1.5),
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: 0.75),
+              width: 1.2,
+            ),
           ),
           child: const Icon(
             Icons.keyboard_arrow_down_rounded,

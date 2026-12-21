@@ -168,9 +168,8 @@ class _AboutLeftColumn extends StatelessWidget {
         const SizedBox(height: 24),
 
         const Text(
-          'gUSo uses image-based analysis to assess the visible '
-          'quality of guso, focusing on freshness, image condition, '
-          'and observable characteristics.',
+          'gUSo helps seaweed farmers, traders, and quality inspectors '
+          'assess harvested guso more consistently by using AI to analyze photos.',
           style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 17,
@@ -274,10 +273,10 @@ class _GusoImagePanel extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     Color(0x11001000),
-                    Color(0x44001000),
-                    Color(0xCC001000),
+                    Color(0x70001000),
+                    Color(0xF0001000),
                   ],
-                  stops: [0.0, 0.58, 1.0],
+                  stops: [0.0, 0.50, 1.0],
                 ),
               ),
             ),
@@ -337,11 +336,10 @@ class _GusoImagePanel extends StatelessWidget {
                   ),
                   SizedBox(height: 6),
                   Text(
-                    'Image-based insights centered on visible quality, '
-                    'freshness, and observable characteristics.',
+                    'Learn how color and texture help describe guso quality.',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
+                      color: AppColors.textPrimary,
+                      fontSize: 15,
                       height: 1.45,
                     ),
                   ),
@@ -382,83 +380,52 @@ class _FallbackImage extends StatelessWidget {
 class _FeatureGrid extends StatelessWidget {
   const _FeatureGrid();
 
+  static const _features = [
+    _FeatureCard(
+      icon: Icons.image_search_outlined,
+      title: 'Image-Based Analysis',
+      description: 'Upload a photo to examine the color and texture of your guso.',
+    ),
+    _FeatureCard(
+      icon: Icons.eco_outlined,
+      title: 'Quality Assessment',
+      description: 'See the predicted grade (Fresh, Regular, or Poor) and its confidence score.',
+    ),
+    _FeatureCard(
+      icon: Icons.history_rounded,
+      title: 'Classification History',
+      description: 'Save your assessments and revisit earlier results in your history.',
+    ),
+    _FeatureCard(
+      icon: Icons.menu_book_outlined,
+      title: 'Seaweed Guide',
+      description: 'Explore seaweed varieties, habitats, and uses in English, Filipino, or Bisaya.',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final narrow = constraints.maxWidth < 520;
-
-        if (narrow) {
-          return const Column(
-            children: [
-              _FeatureCard(
-                icon: Icons.image_search_outlined,
-                title: 'Image-Based Analysis',
-                description: 'Uses a guso image as the basis for structured quality assessment.',
-              ),
-              SizedBox(height: 18),
-              _FeatureCard(
-                icon: Icons.eco_outlined,
-                title: 'Quality & Freshness',
-                description: 'Highlights key visible indicators related to guso quality and freshness.',
-              ),
-              SizedBox(height: 18),
-              _FeatureCard(
-                icon: Icons.visibility_outlined,
-                title: 'Observable Quality',
-                description: 'Reviews traits such as color, texture, image condition, and visible features.',
-              ),
-              SizedBox(height: 18),
-              _FeatureCard(
-                icon: Icons.menu_book_outlined,
-                title: 'Seaweed Guide',
-                description: 'Provides focused image-based information for learning more about guso.',
-              ),
-            ],
-          );
-        }
-
-        return const Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                children: [
-                  _FeatureCard(
-                    icon: Icons.image_search_outlined,
-                    title: 'Image-Based Analysis',
-                    description: 'Uses a guso image as the basis for structured quality assessment.',
-                  ),
-                  SizedBox(height: 22),
-                  _FeatureCard(
-                    icon: Icons.visibility_outlined,
-                    title: 'Observable Quality',
-                    description: 'Reviews traits such as color, texture, image condition, and visible features.',
-                  ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: narrow ? 18 : 22,
+          children: narrow
+              ? _features
+              : [
+                  for (var i = 0; i < _features.length; i += 2)
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: _features[i]),
+                          const SizedBox(width: 22),
+                          Expanded(child: _features[i + 1]),
+                        ],
+                      ),
+                    ),
                 ],
-              ),
-            ),
-
-            SizedBox(width: 22),
-
-            Expanded(
-              child: Column(
-                children: [
-                  _FeatureCard(
-                    icon: Icons.eco_outlined,
-                    title: 'Quality & Freshness',
-                    description: 'Highlights key visible indicators related to guso quality and freshness.',
-                  ),
-                  SizedBox(height: 22),
-                  _FeatureCard(
-                    icon: Icons.menu_book_outlined,
-                    title: 'Seaweed Guide',
-                    description: 'Provides focused image-based information for learning more about guso.',
-                  ),
-                ],
-              ),
-            ),
-          ],
         );
       },
     );
@@ -497,8 +464,8 @@ class _FeatureCardState extends State<_FeatureCard> {
         });
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         constraints: const BoxConstraints(minHeight: 250),
         padding: const EdgeInsets.all(28),
         transform: Matrix4.translationValues(0, _hovered ? -4 : 0, 0),
@@ -508,7 +475,7 @@ class _FeatureCardState extends State<_FeatureCard> {
             color: _hovered
                 ? AppColors.primary.withValues(alpha: 0.9)
                 : AppColors.textMuted.withValues(alpha: 0.48),
-            width: _hovered ? 1.4 : 1,
+            width: 1,
           ),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -543,16 +510,16 @@ class _FeatureCardState extends State<_FeatureCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 58,
-                  height: 58,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
                     color: AppColors.primaryDark,
                     borderRadius: BorderRadius.circular(AppRadius.medium),
                   ),
-                  child: Icon(widget.icon, color: AppColors.primary, size: 29),
+                  child: Icon(widget.icon, color: AppColors.primary, size: 26),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
                 Text(
                   widget.title,
@@ -564,7 +531,7 @@ class _FeatureCardState extends State<_FeatureCard> {
                   ),
                 ),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
 
                 Text(
                   widget.description,
