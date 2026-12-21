@@ -20,3 +20,12 @@ UI Designs/
 training/
 datasets/
 /mobile.zip
+# Local datasets, editor state and environment snapshots
+/dataset/
+.history/
+.vscode/
+.env_*
+.env.*
+!.env.example
+.venv/
+/mobile/android/build/
