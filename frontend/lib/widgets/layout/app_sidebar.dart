@@ -5,18 +5,62 @@ import '../../app/theme.dart';
 import '../../models/classification_record.dart';
 import '../../providers/classification_provider.dart';
 import '../../services/auth_service.dart';
-
-import '../../widgets/common/skeleton_box.dart';
+import '../../screens/landing/landing_screen.dart';
+import '../common/confirmation_dialog.dart';
+import '../common/guso_logo.dart';
 
 class AppSidebar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onMenuSelected;
+  final ValueChanged<int?> onRecordSelected;
 
   const AppSidebar({
     super.key,
     required this.selectedIndex,
     required this.onMenuSelected,
+    required this.onRecordSelected,
   });
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => ConfirmationDialog(
+        title: 'Log out of gUSo?',
+        icon: Icons.logout_rounded,
+        content: Text(
+          'You will return to the login page. Your saved classifications will stay in your account.',
+        ),
+        action: 'Log out',
+        destructive: false,
+        onConfirm: () => Navigator.pop(dialogContext, true),
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    // Preserve PostgreSQL records while removing all browser session data.
+    try {
+      await const AuthService().logout();
+      if (!context.mounted) return;
+      context.read<ClassificationProvider>().clearHistory();
+
+      // Remove the authenticated page from the back stack: the Back button
+      // must not reopen the dashboard after logging out.
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => const LandingScreen(initialPath: '/login'),
+        ),
+        (route) => false,
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not complete logout. Please try again.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,23 +77,29 @@ class AppSidebar extends StatelessWidget {
         .toList(growable: false);
     final savedCount = records.length + savedSummaries.length;
 
-    return Container(
+    final sidebar = Container(
       width: 280,
-      color: AppColors.sidebar,
+      decoration: const BoxDecoration(
+        color: Color(0xFF041304),
+        border: Border(right: BorderSide(color: Color(0x267BDF50))),
+      ),
       child: Column(
         children: [
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
+
+          const Center(child: GusoLogo()),
+          const SizedBox(height: 16),
 
           // User / Profile section
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.medium),
-                border: Border.all(color: AppColors.borderPrimary, width: 1.5),
+                border: Border.all(color: const Color(0x407BDF50)),
               ),
               child: Row(
                 children: [
@@ -78,7 +128,7 @@ class AppSidebar extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AppColors.textPrimary,
-                            fontSize: 18,
+                            fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
                         );
@@ -90,7 +140,7 @@ class AppSidebar extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 30),
+          const SizedBox(height: 22),
 
           // Features section
           const Padding(
@@ -98,7 +148,7 @@ class AppSidebar extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Features and Processes',
+                'Workspace',
                 style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 13,
@@ -131,106 +181,105 @@ class AppSidebar extends StatelessWidget {
             onTap: () => onMenuSelected(2),
           ),
 
-          const SizedBox(height: 28),
+          if (selectedIndex == 2)
+            const Spacer()
+          else ...[
+            const SizedBox(height: 20),
 
-          // History / Records title
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'History / Records',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-
-                if (savedCount > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryDark,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Row(
+                children: [
+                  const Expanded(
                     child: Text(
-                      savedCount.toString(),
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                      'Saved records',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-              ],
+
+                  if (savedCount > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryDark,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        savedCount.toString(),
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
 
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
 
-          // Show current-session full records and saved database summaries.
-          Expanded(
-            child: savedCount == 0
-                ? classificationProvider.isLoadingHistory
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.primary,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : classificationProvider.historyError != null
-                      ? const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 22),
-                          child: Text(
-                            'Unable to load saved records. Open History to retry.',
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 13,
+            // Show current-session full records and saved database summaries.
+            Expanded(
+              child: savedCount == 0
+                  ? classificationProvider.isLoadingHistory
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.primary,
+                              strokeWidth: 2,
                             ),
-                          ),
-                        )
-                      : const _EmptyHistory()
-                : ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    itemCount: savedCount,
-                    separatorBuilder: (_, _) => const SizedBox(height: 6),
-                    itemBuilder: (context, index) {
-                      if (index < records.length) {
-                        final record = records[index];
-                        final isSelected =
-                            classificationProvider.selectedRecord?.id ==
-                            record.id;
+                          )
+                        : classificationProvider.historyError != null
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 22),
+                            child: Text(
+                              'Unable to load saved records. Open History to retry.',
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 13,
+                              ),
+                            ),
+                          )
+                        : const _EmptyHistory()
+                  : ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      itemCount: savedCount,
+                      separatorBuilder: (_, _) => const SizedBox(height: 6),
+                      itemBuilder: (context, index) {
+                        if (index < records.length) {
+                          final record = records[index];
+                          final isSelected =
+                              classificationProvider.selectedRecord?.id ==
+                              record.id;
 
-                        return _HistoryRecordItem(
-                          record: record,
-                          isSelected: isSelected,
-                          onTap: () {
-                            context.read<ClassificationProvider>().selectRecord(
-                              record,
-                            );
-                            onMenuSelected(2);
-                          },
+                          return _HistoryRecordItem(
+                            record: record,
+                            isSelected: isSelected,
+                            onTap: () {
+                              context
+                                  .read<ClassificationProvider>()
+                                  .selectRecord(record);
+                              onRecordSelected(int.tryParse(record.id));
+                            },
+                          );
+                        }
+
+                        final summary = savedSummaries[index - records.length];
+                        return _HistorySummaryItem(
+                          summary: summary,
+                          onTap: () => onRecordSelected(summary.id),
                         );
-                      }
-
-                      final summary = savedSummaries[index - records.length];
-                      return _HistorySummaryItem(
-                        summary: summary,
-                        onTap: () {
-                          // Open History; summary selection is handled there.
-                          onMenuSelected(2);
-                        },
-                      );
-                    },
-                  ),
-          ),
-
+                      },
+                    ),
+            ),
+          ],
           // Settings
           _SidebarItem(
             icon: Icons.settings_outlined,
@@ -239,61 +288,24 @@ class AppSidebar extends StatelessWidget {
             onTap: () => onMenuSelected(3),
           ),
 
-          const SizedBox(height: 24),
+          _SidebarItem(
+            icon: Icons.logout_rounded,
+            label: 'Log out',
+            isSelected: false,
+            onTap: () => _confirmLogout(context),
+          ),
+          const SizedBox(height: 12),
         ],
       ),
     );
-  }
-
-
-  Widget _buildHistorySection(
-    BuildContext context,
-    ClassificationProvider provider,
-    List<ClassificationRecord> records,
-  ) {
-    if (provider.isLoadingHistory) {
-      return const _SidebarHistoryLoading();
-    }
-
-    if (provider.historyError != null) {
-      return _SidebarHistoryError(
-        message: provider.historyError!,
-        onRetry: () {
-          context
-              .read<ClassificationProvider>()
-              .retryHistory();
-        },
-      );
-    }
-
-    if (records.isEmpty) {
-      return const _EmptyHistory();
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-      ),
-      itemCount: records.length,
-      separatorBuilder: (_, _) =>
-          const SizedBox(height: 6),
-      itemBuilder: (context, index) {
-        final record = records[index];
-
-        final isSelected =
-            provider.selectedRecord?.id ==
-                record.id;
-
-        return _HistoryRecordItem(
-          record: record,
-          isSelected: isSelected,
-          onTap: () {
-            context
-                .read<ClassificationProvider>()
-                .selectRecord(record);
-
-            onMenuSelected(2);
-          },
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minHeight =
+            664.0 * MediaQuery.textScalerOf(context).scale(14) / 14;
+        if (constraints.maxHeight >= minHeight) return sidebar;
+        return SingleChildScrollView(
+          primary: false,
+          child: SizedBox(height: minHeight, child: sidebar),
         );
       },
     );
@@ -317,38 +329,52 @@ class _SidebarItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      child: Material(
-        color: isSelected ? AppColors.primaryDark : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-        child: InkWell(
-          onTap: onTap,
+      child: Semantics(
+        selected: isSelected,
+        child: Material(
+          color: isSelected ? AppColors.primaryDark : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.medium),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 22,
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
-                ),
-
-                const SizedBox(width: 14),
-
-                Text(
-                  label,
-                  style: TextStyle(
+          child: InkWell(
+            onTap: onTap,
+            hoverColor: const Color(0x147BDF50),
+            borderRadius: BorderRadius.circular(AppRadius.medium),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(
+                children: [
+                  Icon(
+                    icon,
+                    size: 22,
                     color: isSelected
-                        ? AppColors.textPrimary
+                        ? AppColors.primary
                         : AppColors.textSecondary,
-                    fontSize: 15,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                   ),
-                ),
-              ],
+
+                  const SizedBox(width: 14),
+
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: isSelected
+                            ? AppColors.primary
+                            : AppColors.textSecondary,
+                        fontSize: 15,
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (isSelected)
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -384,170 +410,6 @@ class _EmptyHistory extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SidebarHistoryLoading
-    extends StatelessWidget {
-  const _SidebarHistoryLoading();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-      ),
-      children: const [
-        _SidebarSkeletonRecord(),
-        SizedBox(height: 8),
-        _SidebarSkeletonRecord(),
-        SizedBox(height: 8),
-        _SidebarSkeletonRecord(),
-      ],
-    );
-  }
-}
-
-class _SidebarSkeletonRecord
-    extends StatelessWidget {
-  const _SidebarSkeletonRecord();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 10,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
-        borderRadius: BorderRadius.circular(
-          AppRadius.small,
-        ),
-      ),
-      child: const Row(
-        children: [
-          SkeletonBox(
-            width: 36,
-            height: 36,
-            borderRadius: 8,
-          ),
-
-          SizedBox(width: 10),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                SkeletonBox(
-                  width: 120,
-                  height: 12,
-                ),
-
-                SizedBox(height: 7),
-
-                SkeletonBox(
-                  width: 75,
-                  height: 10,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SidebarHistoryError
-    extends StatelessWidget {
-  const _SidebarHistoryError({
-    required this.message,
-    required this.onRetry,
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 18,
-      ),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceDark,
-            borderRadius: BorderRadius.circular(
-              AppRadius.small,
-            ),
-            border: Border.all(
-              color: AppColors.error,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(
-                    Icons.error_outline,
-                    size: 18,
-                    color: AppColors.error,
-                  ),
-
-                  SizedBox(width: 8),
-
-                  Text(
-                    'Unable to load records',
-                    style: TextStyle(
-                      color:
-                          AppColors.textPrimary,
-                      fontSize: 12,
-                      fontWeight:
-                          FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                message,
-                maxLines: 3,
-                overflow:
-                    TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color:
-                      AppColors.textMuted,
-                  fontSize: 11,
-                  height: 1.4,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              TextButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(
-                  Icons.refresh_rounded,
-                  size: 16,
-                ),
-                label:
-                    const Text('Retry'),
-              ),
-            ],
-          ),
         ),
       ),
     );
