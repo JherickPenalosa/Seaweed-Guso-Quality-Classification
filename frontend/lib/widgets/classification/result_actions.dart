@@ -12,6 +12,7 @@ class ResultActions extends StatelessWidget {
   /// Set true while the parent screen is saving to PostgreSQL.
   final bool isSaving;
   final bool saveFailed;
+  final String? saveError;
 
   /// Set true while the parent is otherwise busy (for example, analyzing).
   final bool isBusy;
@@ -26,21 +27,34 @@ class ResultActions extends StatelessWidget {
     this.isSaved = false,
     this.isSaving = false,
     this.saveFailed = false,
+    this.saveError,
     this.isBusy = false,
-    this.canSaveResult = true,
+    required this.canSaveResult,
   });
-
-  final VoidCallback onUploadNext;
-  final VoidCallback onSave;
-
-  final bool isSaved;
-  final bool isSaving;
-  final bool saveFailed;
 
   @override
   Widget build(BuildContext context) {
     final canUploadNext = !isSaving && !isBusy;
-    final canSave = canSaveResult && !isSaved && !isSaving && !isBusy;
+    final canSave = !isSaved && !isSaving && !isBusy;
+
+    if (!canSaveResult) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ElevatedButton.icon(
+            onPressed: canUploadNext ? onUploadNext : null,
+            icon: const Icon(Icons.add_photo_alternate_outlined),
+            label: const Text('Upload another image'),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: null,
+            icon: const Icon(Icons.block, size: 18),
+            label: const Text('Save unavailable'),
+          ),
+        ],
+      );
+    }
 
     String statusText;
     IconData statusIcon;
@@ -49,14 +63,11 @@ class ResultActions extends StatelessWidget {
       statusText = 'Saving classification to History...';
       statusIcon = Icons.sync_outlined;
     } else if (saveFailed) {
-      statusText = 'Saving failed. Please try again.';
+      statusText = saveError ?? 'Could not save to History. Please try again.';
       statusIcon = Icons.error_outline;
     } else if (isSaved) {
       statusText = 'Classification saved to History.';
       statusIcon = Icons.check_circle_outline;
-    } else if (!canSaveResult) {
-      statusText = 'This result cannot be saved. Upload another image.';
-      statusIcon = Icons.info_outline;
     } else {
       statusText =
           'Not saved yet. Uploading another image may discard this result.';
@@ -69,7 +80,7 @@ class ResultActions extends StatelessWidget {
         child: OutlinedButton.icon(
           onPressed: canUploadNext ? onUploadNext : null,
           icon: const Icon(Icons.add_photo_alternate_outlined, size: 20),
-          label: Text(compact ? 'NEXT IMAGE' : 'UPLOAD NEXT'),
+          label: Text(compact ? 'Next image' : 'Upload next'),
         ),
       );
     }
@@ -91,12 +102,12 @@ class ResultActions extends StatelessWidget {
                 ),
           label: Text(
             isSaving
-                ? 'SAVING...'
+                ? 'Saving...'
                 : isSaved
-                ? 'SAVED'
-                : canSaveResult
-                ? 'SAVE RESULT'
-                : 'NOT SAVABLE',
+                ? 'Saved'
+                : saveFailed
+                ? 'Retry save'
+                : 'Save result',
           ),
         ),
       );
@@ -127,25 +138,44 @@ class ResultActions extends StatelessWidget {
                 ],
               ),
             const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  statusIcon,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  size: 17,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    statusText,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      height: 1.4,
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: saveFailed
+                    ? const EdgeInsets.all(14)
+                    : EdgeInsets.zero,
+                decoration: saveFailed
+                    ? BoxDecoration(
+                        color: const Color(0xFF381919),
+                        borderRadius: BorderRadius.circular(12),
+                      )
+                    : null,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      statusIcon,
+                      color: saveFailed
+                          ? const Color(0xFFFFB4AB)
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                      size: 17,
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        statusText,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: saveFailed
+                              ? const Color(0xFFFFB4AB)
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: saveFailed ? 15 : 13,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ],
         );

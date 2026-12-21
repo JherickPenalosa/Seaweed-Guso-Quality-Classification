@@ -7,8 +7,13 @@ import '../../models/classification_result.dart';
 /// These measurements cover the whole image, not segmented seaweed tissue.
 class CharacteristicsPanel extends StatelessWidget {
   final ClassificationResult result;
+  final bool showImageQuality;
 
-  const CharacteristicsPanel({super.key, required this.result});
+  const CharacteristicsPanel({
+    super.key,
+    required this.result,
+    required this.showImageQuality,
+  });
 
   static bool _hasMeasurement(String value) {
     final normalized = value.trim().toLowerCase();
@@ -24,7 +29,8 @@ class CharacteristicsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasColor = _hasMeasurement(result.color);
     final hasTexture = _hasMeasurement(result.visualTexture);
-    final hasPhotoQuality = _hasMeasurement(result.imageQuality);
+    final hasPhotoQuality =
+        showImageQuality && _hasMeasurement(result.imageQuality);
 
     // Only show these additional fields when the backend has genuinely
     // supplied an observation. Never invent a surface or defect assessment.
@@ -40,7 +46,7 @@ class CharacteristicsPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.borderLight, width: 1.5),
+        border: Border.all(color: AppColors.disabled),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,7 +57,7 @@ class CharacteristicsPanel extends StatelessWidget {
               SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Image Characteristics',
+                  'Image characteristics',
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 22,
@@ -77,7 +83,7 @@ class CharacteristicsPanel extends StatelessWidget {
             LayoutBuilder(
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
-                final columns = width >= 810
+                final columns = width >= 810 && showImageQuality
                     ? 3
                     : width >= 520
                     ? 2
@@ -103,16 +109,17 @@ class CharacteristicsPanel extends StatelessWidget {
                         'Visible edge and texture detail; not a direct '
                         'measurement of seaweed health.',
                   ),
-                  _CharacteristicItem(
-                    icon: Icons.image_outlined,
-                    title: 'Photo Quality',
-                    value: hasPhotoQuality
-                        ? result.imageQuality
-                        : 'Not analyzed',
-                    description:
-                        'Photographic assessment, not the Fresh, Regular, '
-                        'or Poor quality prediction.',
-                  ),
+                  if (showImageQuality)
+                    _CharacteristicItem(
+                      icon: Icons.image_outlined,
+                      title: 'Photo Quality',
+                      value: hasPhotoQuality
+                          ? result.imageQuality
+                          : 'Not analyzed',
+                      description:
+                          'Photographic assessment, not the Fresh, Regular, '
+                          'or Poor quality prediction.',
+                    ),
                   if (hasSurface)
                     _CharacteristicItem(
                       icon: Icons.visibility_outlined,

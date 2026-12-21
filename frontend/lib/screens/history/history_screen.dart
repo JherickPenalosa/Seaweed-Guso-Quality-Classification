@@ -4,18 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
+import '../../widgets/layout/page_content.dart';
+import '../../widgets/common/confirmation_dialog.dart';
+import '../../widgets/landing/landing_background.dart';
 import '../../models/classification_record.dart';
 import '../../providers/classification_provider.dart';
 import '../../services/history_service.dart';
-import '../../widgets/classification/characteristics_panel.dart';
-import '../../widgets/classification/classification_summary.dart';
+import '../../widgets/classification/classification_report.dart';
 
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/retry_state.dart';
 import '../../widgets/common/skeleton_box.dart';
 
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({super.key, this.initialRecordId});
+  final int? initialRecordId;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -23,26 +26,6 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   static const double _historyBreakpoint = 900;
-
-  Widget _buildGradientBackground({required Widget child}) {
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.fromARGB(255, 3, 78, 3),
-            Color(0xFF0B2D0D), 
-            Color(0xFF001000)
-          ],
-          stops: [0.0, 0.48, 1.0],
-        ),
-      ),
-      child: child,
-    );
-  }
 
   @override
   void initState() {
@@ -57,23 +40,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _buildGradientBackground({required Widget child}) {
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.fromARGB(255, 3, 78, 3),
-            Color(0xFF0B2D0D),
-            Color(0xFF001000),
-          ],
-          stops: [0.0, 0.48, 1.0],
-        ),
-      ),
-      child: child,
-    );
+    return LandingBackground(child: PageContent(child: child));
   }
 
   @override
@@ -117,7 +84,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
       // Server-confirmed, saved classifications, including after refresh.
       // Their images are downloaded through authenticated /history/{id}/image.
       return _buildGradientBackground(
-        child: _SavedRecordsBrowser(summaries: savedSummaries),
+        child: _SavedRecordsBrowser(
+          summaries: savedSummaries,
+          initialId:
+              widget.initialRecordId ??
+              int.tryParse(provider.selectedRecord?.id ?? ''),
+        ),
       );
     }
 
@@ -406,187 +378,28 @@ class _HistoryDetailsSkeleton extends StatelessWidget {
 }
 
 class _HistoryList extends StatelessWidget {
-  final List<ClassificationRecord> records;
-  final ClassificationRecord selectedRecord;
-  final bool compact;
-
   const _HistoryList({
     required this.records,
     required this.selectedRecord,
     required this.compact,
   });
+  final List<ClassificationRecord> records;
+  final ClassificationRecord selectedRecord;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 22, 20, 8),
-          child: Text(
-            'Saved Records',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text(
-            '${records.length} saved classification'
-            '${records.length == 1 ? '' : 's'}',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        if (compact)
-          SizedBox(
-            height: 130,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              itemCount: records.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final record = records[index];
-
-                final isSelected = record.id == selectedRecord.id;
-
-                return SizedBox(
-                  width: 220,
-                  child: _HistoryListItem(
-                    record: record,
-                    isSelected: isSelected,
-                    onTap: () {
-                      context.read<ClassificationProvider>().selectRecord(
-                        record,
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
-          )
-        else
-          Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              itemCount: records.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final record = records[index];
-
-                final isSelected = record.id == selectedRecord.id;
-
-                return _HistoryListItem(
-                  record: record,
-                  isSelected: isSelected,
-                  onTap: () {
-                    context.read<ClassificationProvider>().selectRecord(record);
-                  },
-                );
-              },
-            ),
-          ),
-      ],
-    );
-
-    return Container(
-      width: double.infinity,
-      color: AppColors.sidebar,
-      child: compact
-          ? Padding(padding: const EdgeInsets.only(bottom: 12), child: content)
-          : content,
-    );
-  }
-}
-
-class _HistoryListItem extends StatelessWidget {
-  final ClassificationRecord record;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _HistoryListItem({
-    required this.record,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: isSelected ? AppColors.primaryDark : AppColors.surfaceDark,
-      borderRadius: BorderRadius.circular(AppRadius.medium),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.small),
-                child: SizedBox(
-                  width: 52,
-                  height: 52,
-                  child: Image.memory(record.imageBytes, fit: BoxFit.cover),
-                ),
-              ),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      record.result.qualityClass,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isSelected
-                            ? AppColors.primary
-                            : AppColors.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 3),
-
-                    Text(
-                      record.displayDate,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
-                      ),
-                    ),
-
-                    const SizedBox(height: 2),
-
-                    Text(
-                      record.fileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+    return _RecordList<ClassificationRecord>(
+      records: records,
+      compact: compact,
+      selectedId: selectedRecord.id,
+      describe: (record) => (
+        id: record.id,
+        grade: record.result.qualityGrade ?? record.result.qualityClass,
+        date: record.displayDate,
+        name: record.fileName,
       ),
+      onTap: context.read<ClassificationProvider>().selectRecord,
     );
   }
 }
@@ -600,7 +413,9 @@ class _HistoryDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = Padding(
-      padding: const EdgeInsets.all(28),
+      padding: useInternalScroll
+          ? const EdgeInsets.only(left: 24)
+          : const EdgeInsets.only(top: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -612,11 +427,7 @@ class _HistoryDetails extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          ClassificationSummary(result: record.result),
-
-          const SizedBox(height: 24),
-
-          CharacteristicsPanel(result: record.result),
+          ClassificationReport(result: record.result),
         ],
       ),
     );
@@ -668,7 +479,7 @@ class _RecordHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Saved Classification Record',
+                  'Saved classification',
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 22,
@@ -721,39 +532,14 @@ class _RecordHeader extends StatelessWidget {
   ) async {
     final shouldDelete = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.surface,
-          title: const Text(
-            'Delete Record',
-            style: TextStyle(color: AppColors.textPrimary),
-          ),
-          content: const Text(
-            'Are you sure you want to delete this saved '
-            'classification record?',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(false);
-              },
-              child: const Text('CANCEL'),
-            ),
-
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(true);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('DELETE'),
-            ),
-          ],
-        );
-      },
+      builder: (dialogContext) => ConfirmationDialog(
+        title: 'Delete saved classification?',
+        icon: Icons.delete_outline,
+        content: Text('Delete record #${record.id} from your history?'),
+        action: 'Delete record',
+        destructive: true,
+        onConfirm: () => Navigator.pop(dialogContext, true),
+      ),
     );
 
     if (shouldDelete != true || !context.mounted) {
@@ -816,7 +602,7 @@ class _EmptyHistoryView extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 520),
           child: const EmptyState(
             icon: Icons.history_outlined,
-            title: 'No Saved Records',
+            title: 'No saved records',
             message:
                 'Saved classification results will appear here. '
                 'Classify a Guso image and press Save to create a record.',
@@ -830,7 +616,8 @@ class _EmptyHistoryView extends StatelessWidget {
 /// PostgreSQL-backed records. This supplements the partner's existing
 /// current-session History widgets without replacing their layout or styling.
 class _SavedRecordsBrowser extends StatefulWidget {
-  const _SavedRecordsBrowser({required this.summaries});
+  const _SavedRecordsBrowser({required this.summaries, this.initialId});
+  final int? initialId;
 
   final List<SavedClassificationSummary> summaries;
 
@@ -839,7 +626,7 @@ class _SavedRecordsBrowser extends StatefulWidget {
 }
 
 class _SavedRecordsBrowserState extends State<_SavedRecordsBrowser> {
-  int? _selectedId;
+  late int? _selectedId = widget.initialId;
 
   @override
   Widget build(BuildContext context) {
@@ -854,11 +641,17 @@ class _SavedRecordsBrowserState extends State<_SavedRecordsBrowser> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
-        final list = _SavedRecordList(
+        final list = _RecordList<SavedClassificationSummary>(
           records: summaries,
-          selectedId: selectedId,
+          selectedId: selectedId.toString(),
+          describe: (record) => (
+            id: record.id.toString(),
+            grade: record.qualityGrade,
+            date: record.displayDate,
+            name: record.fileName ?? 'Image',
+          ),
           compact: !wide,
-          onTap: (id) => setState(() => _selectedId = id),
+          onTap: (record) => setState(() => _selectedId = record.id),
         );
         final details = _SavedRecordDetails(
           key: ValueKey(selectedId),
@@ -894,23 +687,15 @@ class _SavedRecordsBrowserState extends State<_SavedRecordsBrowser> {
     if (provider.isDeletingClassification(summary.id)) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Delete saved classification?'),
+      builder: (dialogContext) => ConfirmationDialog(
+        title: 'Delete saved classification?',
+        icon: Icons.delete_outline,
         content: Text(
-          'Delete record #${summary.id} and its original image permanently? '
-          'This cannot be undone.',
+          'Delete record #${summary.id} and its original image permanently? This cannot be undone.',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('CANCEL'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('DELETE'),
-          ),
-        ],
+        action: 'Delete record',
+        destructive: true,
+        onConfirm: () => Navigator.pop(dialogContext, true),
       ),
     );
     if (!mounted || confirmed != true) return;
@@ -929,79 +714,114 @@ class _SavedRecordsBrowserState extends State<_SavedRecordsBrowser> {
   }
 }
 
-class _SavedRecordList extends StatelessWidget {
-  const _SavedRecordList({
+typedef _RecordLabel = ({String id, String grade, String date, String name});
+
+class _RecordList<T> extends StatelessWidget {
+  const _RecordList({
     required this.records,
     required this.selectedId,
     required this.compact,
+    required this.describe,
     required this.onTap,
   });
-
-  final List<SavedClassificationSummary> records;
-  final int selectedId;
+  final List<T> records;
+  final String selectedId;
   final bool compact;
-  final ValueChanged<int> onTap;
+  final _RecordLabel Function(T) describe;
+  final ValueChanged<T> onTap;
 
   @override
   Widget build(BuildContext context) {
     final tiles = ListView.separated(
+      primary: false,
       scrollDirection: compact ? Axis.horizontal : Axis.vertical,
       itemCount: records.length,
       padding: const EdgeInsets.all(12),
-      separatorBuilder: (_, _) =>
-          SizedBox(width: compact ? 10 : 0, height: compact ? 0 : 10),
+      separatorBuilder: (_, _) => const SizedBox.square(dimension: 10),
       itemBuilder: (context, index) {
-        final record = records[index];
+        final record = describe(records[index]);
         final selected = record.id == selectedId;
+        final shape = RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+          side: BorderSide(
+            color: selected ? AppColors.primary : Colors.white12,
+          ),
+        );
         return SizedBox(
-          width: compact ? 235 : null,
-          child: Material(
-            color: selected ? AppColors.primaryDark : AppColors.surfaceDark,
-            borderRadius: BorderRadius.circular(AppRadius.medium),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.medium),
-              onTap: () => onTap(record.id),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    const Icon(Icons.image_outlined, color: AppColors.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
+          width: compact ? 230 : null,
+          child: Semantics(
+            selected: selected,
+            button: true,
+            child: Material(
+              color: selected ? AppColors.primaryDark : AppColors.surfaceDark,
+              shape: shape,
+              child: InkWell(
+                customBorder: shape,
+                hoverColor: const Color(0x187BDF50),
+                onTap: () => onTap(records[index]),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Text(
-                            record.qualityGrade,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.bold,
+                          Icon(
+                            selected
+                                ? Icons.check_circle_outline
+                                : Icons.image_outlined,
+                            size: 19,
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.textSecondary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              record.grade,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 5),
                           Text(
-                            record.displayDate,
-                            style: const TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 11,
-                            ),
-                          ),
-                          Text(
-                            '#${record.id} · ${record.fileName ?? 'Image'}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            '#${record.id}',
                             style: const TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      Tooltip(
+                        message: record.name,
+                        child: Text(
+                          record.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        record.date,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1009,32 +829,41 @@ class _SavedRecordList extends StatelessWidget {
         );
       },
     );
-    return Container(
-      color: AppColors.sidebar,
+    return ColoredBox(
+      color: AppColors.surfaceDark.withValues(alpha: .8),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 22, 20, 5),
-            child: Text(
-              'Saved Records',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-              '${records.length} saved classification${records.length == 1 ? '' : 's'}',
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 4),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Saved records',
+                    style: TextStyle(
+                      fontSize: 19,
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${records.length}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ),
           if (compact)
-            SizedBox(height: 140, child: tiles)
+            SizedBox(
+              height: 60 + MediaQuery.textScalerOf(context).scale(62),
+              child: tiles,
+            )
           else
             Expanded(child: tiles),
         ],
@@ -1059,127 +888,81 @@ class _SavedRecordDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<ClassificationProvider>();
     final deleting = provider.isDeletingClassification(summary.id);
-    final fields = <Widget>[
-      _SavedDetailField(label: 'Quality Grade', value: summary.qualityGrade),
-      _SavedDetailField(
-        label: 'Quality Confidence',
-        value: '${summary.confidencePercentage.toStringAsFixed(2)}%',
-      ),
-      _SavedDetailField(label: 'Model', value: summary.modelName),
-      _SavedDetailField(label: 'Classified', value: summary.displayDate),
-      if (summary.reportedColor != null)
-        _SavedDetailField(label: 'Image Color', value: summary.reportedColor!),
-      if (summary.reportedImageQuality != null)
-        _SavedDetailField(
-          label: 'Photographic Quality',
-          value: summary.reportedImageQuality!,
-        ),
-      if (summary.reportedVisualTexture != null)
-        _SavedDetailField(
-          label: 'Image Texture',
-          value: summary.reportedVisualTexture!,
-        ),
-      if (!summary.hasFullReport)
-        const Padding(
-          padding: EdgeInsets.only(top: 10),
-          child: Text(
-            'Detailed image measurements were not stored with this older record.',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-        ),
-    ];
-
     final body = Padding(
-      padding: const EdgeInsets.all(24),
+      padding: internalScroll
+          ? const EdgeInsets.only(left: 24)
+          : const EdgeInsets.only(top: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.borderPrimary),
-              borderRadius: BorderRadius.circular(AppRadius.large),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.history, color: AppColors.primary, size: 28),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Saved Classification #${summary.id}',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 21,
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Saved classification #${summary.id}',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 22,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Classified ${summary.displayDate}',
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: 'Refresh saved history',
-                  onPressed: provider.isLoadingHistory
-                      ? null
-                      : () => context
-                            .read<ClassificationProvider>()
-                            .loadSavedHistory(),
-                  icon: const Icon(Icons.refresh),
-                  color: AppColors.primary,
-                ),
-                IconButton(
-                  tooltip: 'Delete saved classification',
-                  onPressed: deleting ? null : onDelete,
-                  icon: deleting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.delete_outline),
-                  color: AppColors.error,
-                ),
-              ],
-            ),
+              ),
+              IconButton(
+                tooltip: 'Refresh saved history',
+                onPressed: provider.isLoadingHistory
+                    ? null
+                    : () => context
+                          .read<ClassificationProvider>()
+                          .loadSavedHistory(),
+                icon: const Icon(Icons.refresh),
+                color: AppColors.primary,
+              ),
+              IconButton(
+                tooltip: 'Delete saved classification',
+                onPressed: deleting ? null : onDelete,
+                icon: deleting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.delete_outline),
+                color: AppColors.error,
+              ),
+            ],
           ),
           const SizedBox(height: 20),
           if (summary.hasImage)
             _SavedOriginalImage(classificationId: summary.id)
           else
-            const SizedBox(
-              height: 220,
-              child: Center(child: Text('No stored image is available.')),
-            ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.borderPrimary),
-              borderRadius: BorderRadius.circular(AppRadius.large),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const Row(
               children: [
-                const Text(
-                  'Stored Classification Results',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Icon(
+                  Icons.hide_image_outlined,
+                  color: AppColors.textSecondary,
+                  size: 20,
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'No stored image is available.',
+                    style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
-                const SizedBox(height: 15),
-                ...fields,
-                // Recover the measurements saved with this classification.
-                // Older records without image_features remain readable.
-                if (summary.reportedImageFeatures != null) ...[
-                  const SizedBox(height: 14),
-                  _SavedImageMeasurements(
-                    features: summary.reportedImageFeatures!,
-                  ),
-                ],
               ],
             ),
-          ),
+          const SizedBox(height: 20),
+          ClassificationReport.saved(summary),
         ],
       ),
     );
@@ -1187,330 +970,6 @@ class _SavedRecordDetails extends StatelessWidget {
   }
 }
 
-/// Display the *stored* image measurements from FastAPI/PostgreSQL.
-/// All percentages describe image pixels, including the background;
-/// they are not estimated seaweed freshness or biological quality.
-class _SavedImageMeasurements extends StatelessWidget {
-  const _SavedImageMeasurements({required this.features});
-
-  final Map<String, dynamic> features;
-
-  Map<String, dynamic>? _section(String name) {
-    final value = features[name];
-    return value is Map ? Map<String, dynamic>.from(value) : null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorInfo = _section('color');
-    final photoInfo = _section('image_quality');
-    final textureInfo = _section('texture');
-
-    final shares = <MapEntry<String, double>>[];
-    final distribution = colorInfo?['color_distribution'];
-    if (distribution is Map) {
-      for (final item in distribution.entries) {
-        final amount = item.value;
-        if (amount is num && amount.isFinite) {
-          shares.add(
-            MapEntry(
-              item.key.toString(),
-              amount.toDouble().clamp(0.0, 100.0).toDouble(),
-            ),
-          );
-        }
-      }
-      shares.sort((a, b) => b.value.compareTo(a.value));
-    }
-
-    final measurements = <Widget>[];
-    final width = photoInfo?['width'];
-    final height = photoInfo?['height'];
-    if (width is num && height is num) {
-      measurements.add(
-        _SavedMetric(
-          title: 'Image resolution',
-          value: '${width.toInt()} × ${height.toInt()} pixels',
-        ),
-      );
-    }
-    for (final entry in [
-      ('Brightness (0–255)', photoInfo?['brightness']),
-      ('Contrast', photoInfo?['contrast']),
-      ('Sharpness score', photoInfo?['sharpness_score']),
-      ('Texture variation', textureInfo?['texture_variation']),
-      ('Visible edge pixels', textureInfo?['edge_density_percentage']),
-    ]) {
-      final value = entry.$2;
-      if (value is num && value.isFinite) {
-        final suffix = entry.$1 == 'Visible edge pixels' ? '%' : '';
-        measurements.add(
-          _SavedMetric(
-            title: entry.$1,
-            value: '${value.toStringAsFixed(2)}$suffix',
-          ),
-        );
-      }
-    }
-
-    final analyzedPixelPercentage = colorInfo?['analyzed_pixel_percentage'];
-    final issues = photoInfo?['issues'];
-    final validIssues = issues is List
-        ? issues.whereType<String>().where((s) => s.trim().isNotEmpty).toList()
-        : <String>[];
-
-    if (shares.isEmpty && measurements.isEmpty && validIssues.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: AppColors.disabled),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.bar_chart_rounded, color: AppColors.primary, size: 23),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Saved Image Measurements',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (shares.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            const Text(
-              'Image Color Distribution',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 14),
-            for (final share in shares) ...[
-              _SavedColorShareBar(label: share.key, percentage: share.value),
-              const SizedBox(height: 12),
-            ],
-            if (analyzedPixelPercentage is num &&
-                analyzedPixelPercentage.isFinite) ...[
-              const SizedBox(height: 3),
-              Text(
-                '${analyzedPixelPercentage.toStringAsFixed(2)}% of photo pixels '
-                'were included in color analysis.',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-            const SizedBox(height: 8),
-            const Text(
-              'Bars show the share of detected colors among analyzed '
-              'colored pixels in the whole photo, including its background. '
-              'They do not measure seaweed health or freshness.',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12,
-                height: 1.45,
-              ),
-            ),
-          ],
-          if (measurements.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            const Divider(color: AppColors.disabled),
-            const SizedBox(height: 12),
-            const Text(
-              'Photo and Texture Statistics',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(spacing: 12, runSpacing: 12, children: measurements),
-          ],
-          if (validIssues.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            const Text(
-              'Photo-quality checks',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final issue in validIssues)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '• $issue',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _SavedColorShareBar extends StatelessWidget {
-  const _SavedColorShareBar({required this.label, required this.percentage});
-
-  final String label;
-  final double percentage;
-
-  Color get _barColor {
-    switch (label.trim().toLowerCase()) {
-      case 'green':
-        return const Color(0xFF78D647);
-      case 'brown':
-        return const Color(0xFFA8774F);
-      case 'red':
-        return const Color(0xFFE56767);
-      case 'orange':
-        return const Color(0xFFF2A35A);
-      case 'yellow':
-        return const Color(0xFFE5CB56);
-      case 'blue':
-        return const Color(0xFF66A9E8);
-      case 'purple':
-        return const Color(0xFFAF8ADD);
-      case 'pink':
-        return const Color(0xFFE897B8);
-      default:
-        return AppColors.primary;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-            Text(
-              '${percentage.toStringAsFixed(2)}%',
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(7),
-          child: LinearProgressIndicator(
-            value: percentage / 100,
-            minHeight: 13,
-            backgroundColor: AppColors.disabled,
-            color: _barColor,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SavedMetric extends StatelessWidget {
-  const _SavedMetric({required this.title, required this.value});
-
-  final String title;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 165),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.small),
-        border: Border.all(color: AppColors.disabled),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            value,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SavedDetailField extends StatelessWidget {
-  const _SavedDetailField({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// Loading is tied to this widget's lifetime, avoiding re-downloading the
-// image every time Provider notifies listeners.
 class _SavedOriginalImage extends StatefulWidget {
   const _SavedOriginalImage({required this.classificationId});
   final int classificationId;

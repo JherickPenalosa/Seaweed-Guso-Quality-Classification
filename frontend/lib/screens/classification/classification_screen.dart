@@ -1,14 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../../app/theme.dart';
+import '../../widgets/layout/page_content.dart';
+import '../../widgets/common/confirmation_dialog.dart';
+import '../../widgets/landing/landing_background.dart';
 import '../../widgets/classification/image_upload_area.dart';
 
 import '../../models/classification_result.dart';
-import '../../widgets/classification/classification_summary.dart';
-import '../../widgets/classification/characteristics_panel.dart';
+import '../../widgets/classification/classification_report.dart';
 import '../../widgets/classification/result_actions.dart';
 import '../../models/selected_image.dart';
 
@@ -49,13 +52,16 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
   bool get _hasImage => _selectedImage != null;
   bool get _hasResult => _result != null;
 
-  // This field is used to control the carousel of images displayed at the top of the screen. It allows users to swipe through different images for classification.
-
-  final PageController _carouselController = PageController();
-
+  // Start on a full cycle so the first slide can also swipe backwards.
+  final _carouselController = PageController(
+    initialPage: _carouselImages.length * 100,
+  );
+  Timer? _rotation;
+  bool _paused = false;
+  bool _reduceMotion = false;
   int _currentCarouselIndex = 0;
 
-  final List<String> _carouselImages = const [
+  static const _carouselImages = [
     'assets/images/carousel/carousel_1.jpg',
     'assets/images/carousel/carousel_2.jpg',
     'assets/images/carousel/carousel_3.jpg',
@@ -84,7 +90,9 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     if (_isSaving) return;
     final settings = context.read<SettingsProvider>();
 
-    if (_hasResult && !_isSaved && settings.confirmBeforeDiscard) {
+    if (_result?.canSave == true &&
+        !_isSaved &&
+        settings.confirmBeforeDiscard) {
       _showUnsavedWarning();
       return;
     }
@@ -98,18 +106,8 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
 
     final image = _selectedImage!;
     final result = _result!;
-    final classificationId = result.classificationId;
-
-    // Rejected/uncertain images do not have a database classification ID.
-    if (classificationId == null || classificationId <= 0) {
-      setState(() {
-        _saveFailed = true;
-        _errorMessage =
-            'This image has no savable classification. '
-            'Please try another clear guso image.';
-      });
-      return;
-    }
+    if (!result.canSave) return;
+    final classificationId = result.classificationId!;
 
     if (!AuthService.hasAccessToken) {
       setState(() {
@@ -220,34 +218,16 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
   Future<void> _showUnsavedWarning() async {
     final shouldContinue = await showDialog<bool>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: AppColors.surface,
-          title: const Text(
-            'Unsaved Result',
-            style: TextStyle(color: AppColors.textPrimary),
-          ),
-          content: const Text(
-            'This classification result has not been saved yet. '
-            'Do you want to continue and upload another image?',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(false);
-              },
-              child: const Text('CANCEL'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop(true);
-              },
-              child: const Text('CONTINUE'),
-            ),
-          ],
-        );
-      },
+      builder: (dialogContext) => ConfirmationDialog(
+        title: 'Discard unsaved result?',
+        icon: Icons.warning_amber_rounded,
+        content: Text(
+          'Uploading another image will discard this result. Cancel to return and save it to History.',
+        ),
+        action: 'Discard result',
+        destructive: true,
+        onConfirm: () => Navigator.pop(dialogContext, true),
+      ),
     );
 
     if (shouldContinue == true) {
@@ -295,7 +275,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
         _result = result;
       });
 
-      context.read<ClassificationProvider>().setUnsavedResult(true);
+      context.read<ClassificationProvider>().setUnsavedResult(result.canSave);
     } on ClassificationServiceException catch (e) {
       if (!mounted) {
         return;
@@ -353,32 +333,88 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     }
   }
 
-  // Greeting section at the top of the screen
-
-  Widget _buildGreetingSection(BuildContext context) {
-    const firstName = 'User';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Welcome back, $firstName',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Ready to check your seaweed quality today?',
-          style: Theme.of(context).textTheme.bodyLarge
-              ?.copyWith(color: AppColors.textSecondary, height: 1.4),
-        ),
-      ],
+  Widget _buildWelcomeSection(BuildContext context) {
+    final intro = LayoutBuilder(
+      builder: (context, bounds) {
+        final large = bounds.maxWidth >= 380;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ValueListenableBuilder<String?>(
+              valueListenable: AuthService.displayNameListenable,
+              builder: (context, name, _) {
+                final firstName =
+                    name?.trim().split(RegExp(r'\s+')).first ?? '';
+                return Text(
+                  firstName.isEmpty
+                      ? 'Welcome back'
+                      : 'Welcome back, $firstName',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: large ? 20 : 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Classify Guso quality',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: (bounds.maxWidth * .097).clamp(30.0, 44.0).toDouble(),
+                fontWeight: FontWeight.bold,
+                height: 1.15,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _isAnalyzing
+                  ? 'Analyzing your photo. Please wait while we process the image.'
+                  : _hasResult
+                  ? 'Review your result below.'
+                  : _hasImage
+                  ? 'Check your photo below, then select Classify.'
+                  : 'Upload a photo of your guso to see its quality grade, color, and texture.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: large ? 18 : 16,
+                height: 1.5,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final slides = ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: _buildCarouselSection(context),
+        );
+        if (constraints.maxWidth < 780) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              intro,
+              const SizedBox(height: 20),
+              Center(child: slides),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(flex: 4, child: intro),
+            const SizedBox(width: 32),
+            Expanded(
+              flex: 6,
+              child: Align(alignment: Alignment.centerRight, child: slides),
+            ),
+          ],
+        );
+      },
     );
   }
-
-  // This is the method that displays the carousel of images at the top of the screen. It allows users to swipe through different images for classification.
 
   Widget _buildCarouselSection(BuildContext context) {
     return Column(
@@ -394,15 +430,19 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                     aspectRatio: 1600 / 700,
                     child: PageView.builder(
                       controller: _carouselController,
-                      itemCount: _carouselImages.length,
+
                       onPageChanged: (index) {
                         setState(() {
-                          _currentCarouselIndex = index;
+                          _currentCarouselIndex =
+                              index % _carouselImages.length;
+                          _scheduleRotation();
                         });
                       },
                       itemBuilder: (context, index) {
                         return Image.asset(
-                          _carouselImages[index],
+                          _carouselImages[index % _carouselImages.length],
+                          semanticLabel:
+                              'Slide ${index % _carouselImages.length + 1} of ${_carouselImages.length}',
                           width: double.infinity,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
@@ -436,7 +476,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                 ),
 
                 Positioned(
-                  left: 16,
+                  left: constraints.maxWidth < 400 ? 4 : 12,
                   child: _buildCarouselArrow(
                     icon: Icons.chevron_left,
                     onPressed: _previousCarouselImage,
@@ -444,7 +484,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                 ),
 
                 Positioned(
-                  right: 16,
+                  right: constraints.maxWidth < 400 ? 4 : 12,
                   child: _buildCarouselArrow(
                     icon: Icons.chevron_right,
                     onPressed: _nextCarouselImage,
@@ -455,24 +495,39 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
           },
         ),
 
-        const SizedBox(height: 12),
-
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(_carouselImages.length, (index) {
-            final isActive = index == _currentCarouselIndex;
+          children: [
+            ...List.generate(_carouselImages.length, (index) {
+              final isActive = index == _currentCarouselIndex;
 
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: isActive ? 22 : 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: isActive ? AppColors.primary : AppColors.borderLight,
-                borderRadius: BorderRadius.circular(999),
-              ),
-            );
-          }),
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: isActive ? 22 : 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: isActive ? AppColors.primary : Colors.white38,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              );
+            }),
+            if (!_reduceMotion)
+              IconButton(
+                tooltip: _paused ? 'Play slides' : 'Pause slides',
+                iconSize: 19,
+                color: AppColors.textSecondary,
+                icon: Icon(
+                  _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                ),
+                onPressed: () {
+                  setState(() => _paused = !_paused);
+                  _scheduleRotation();
+                },
+              )
+            else
+              const SizedBox(height: 32),
+          ],
         ),
       ],
     );
@@ -488,38 +543,56 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
       child: IconButton(
         onPressed: onPressed,
         icon: Icon(icon, color: AppColors.textPrimary, size: 30),
-        tooltip: 'Change carousel image',
+        tooltip: icon == Icons.chevron_left ? 'Previous slide' : 'Next slide',
       ),
     );
   }
 
-  void _previousCarouselImage() {
-    final previousIndex = _currentCarouselIndex == 0
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _scheduleRotation();
+  }
+
+  void _scheduleRotation() {
+    _rotation?.cancel();
+    if (_paused || _reduceMotion || !TickerMode.valuesOf(context).enabled) {
+      return;
+    }
+    _rotation = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (!_carouselController.hasClients ||
+          _carouselController.position.isScrollingNotifier.value ||
+          _hasImage ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      _nextCarouselImage();
+    });
+  }
+
+  void _previousCarouselImage() => _moveSlide(-1);
+  void _nextCarouselImage() => _moveSlide(1);
+
+  void _moveSlide(int delta) {
+    final page = _carouselController.page!.round();
+    final target = page == 0 && delta < 0
         ? _carouselImages.length - 1
-        : _currentCarouselIndex - 1;
-
-    _carouselController.animateToPage(
-      previousIndex,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
+        : page + delta;
+    if (_reduceMotion) {
+      _carouselController.jumpToPage(target);
+    } else {
+      _carouselController.animateToPage(
+        target,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeInOut,
+      );
+    }
   }
 
-  void _nextCarouselImage() {
-    final nextIndex = _currentCarouselIndex == _carouselImages.length - 1
-        ? 0
-        : _currentCarouselIndex + 1;
-
-    _carouselController.animateToPage(
-      nextIndex,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
-  }
-
-  // Disposal
   @override
   void dispose() {
+    _rotation?.cancel();
     _carouselController.dispose();
     super.dispose();
   }
@@ -527,193 +600,158 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
   @override
   Widget build(BuildContext context) {
     final connectivity = context.watch<ConnectivityProvider>();
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.fromARGB(255, 3, 78, 3),
-            Color(0xFF0B2D0D),
-            Color(0xFF001000),
-          ],
-          stops: [0.0, 0.48, 1.0],
-        ),
-      ),
+    return LandingBackground(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.large),
-                border: Border.all(color: AppColors.borderPrimary, width: 1.5),
-              ),
+        child: PageContent(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildWelcomeSection(context),
 
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.image_search_outlined,
-                    color: AppColors.primary,
-                    size: 32,
-                  ),
+              if (connectivity.isOffline) ...[
+                const SizedBox(height: 16),
 
-                  const SizedBox(width: 16),
+                OfflineBanner(
+                  message:
+                      'Internet connection is required to classify '
+                      'Guso images. You can still review the selected '
+                      'image while offline.',
+                  onRetry: () async {
+                    final connectivityProvider = context
+                        .read<ConnectivityProvider>();
 
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Classify Guso Quality',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                    await connectivityProvider.refreshConnection();
 
-                        const SizedBox(height: 8),
+                    if (!mounted) return;
 
-                        Text(
-                          _isAnalyzing
-                              ? 'Analyzing the uploaded Guso image. '
-                                    'Please wait while the system processes the image.'
-                              : _hasResult
-                              ? 'Classification completed successfully. '
-                                    'Review the classification result and observed characteristics below.'
-                              : _hasImage
-                              ? 'Image ready for classification. '
-                                    'Review the selected image, then press Classify.'
-                              : 'Upload a clear image of Guso seaweed to begin classification. '
-                                    'For better results, use an image with good lighting '
-                                    'and minimal background obstruction.',
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 14,
-                            height: 1.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                    if (connectivityProvider.isOnline) {
+                      setState(() {
+                        _errorMessage = null;
+                      });
+                    }
+                  },
+                ),
+              ],
 
-            const SizedBox(height: 24),
+              if (_errorMessage != null && !_saveFailed) ...[
+                const SizedBox(height: 16),
 
-            _buildGreetingSection(context),
-
-            const SizedBox(height: 24),
-
-            _buildCarouselSection(context),
-
-            if (connectivity.isOffline) ...[
-              const SizedBox(height: 16),
-
-              OfflineBanner(
-                message:
-                    'Internet connection is required to classify '
-                    'Guso images. You can still review the selected '
-                    'image while offline.',
-                onRetry: () async {
-                  final connectivityProvider = context
-                      .read<ConnectivityProvider>();
-
-                  await connectivityProvider.refreshConnection();
-
-                  if (!mounted) return;
-
-                  if (connectivityProvider.isOnline) {
+                ErrorMessage(
+                  message: _errorMessage!,
+                  onDismiss: () {
                     setState(() {
                       _errorMessage = null;
                     });
-                  }
-                },
-              ),
-            ],
-
-            if (_errorMessage != null) ...[
-              const SizedBox(height: 16),
-
-              ErrorMessage(
-                message: _errorMessage!,
-                onDismiss: () {
-                  setState(() {
-                    _errorMessage = null;
-                  });
-                },
-              ),
-            ],
-
-            const SizedBox(height: 24),
-
-            ImageUploadArea(
-              onImageChanged: _handleImageChanged,
-              isAnalyzing: _isAnalyzing,
-            ),
-
-            if (_hasResult) ...[
-              const SizedBox(height: 24),
-
-              ClassificationSummary(result: _result!),
-
-              const SizedBox(height: 24),
-
-              CharacteristicsPanel(result: _result!),
-
-              const SizedBox(height: 24),
-
-              ResultActions(
-                onUploadNext: _uploadNext,
-                onSave: _saveResult,
-                isSaved: _isSaved,
-                isSaving: _isSaving,
-                saveFailed: _saveFailed,
-              ),
-            ],
-
-            const SizedBox(height: 20),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed:
-                    _hasImage &&
-                        !_isAnalyzing &&
-                        !_hasResult &&
-                        connectivity.isOnline
-                    ? _classifyImage
-                    : null,
-                icon: _isAnalyzing
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.black,
-                        ),
-                      )
-                    : const Icon(Icons.auto_awesome_outlined),
-                label: Text(
-                  _isAnalyzing
-                      ? 'ANALYZING...'
-                      : connectivity.isOffline
-                      ? 'OFFLINE'
-                      : 'CLASSIFY',
+                  },
                 ),
+              ],
+
+              const SizedBox(height: 24),
+
+              ImageUploadArea(
+                image: _selectedImage,
+                isSaving: _isSaving,
+                onImageChanged: _handleImageChanged,
+                isAnalyzing: _isAnalyzing,
               ),
-            ),
-          ],
+
+              if (!_hasImage) ...[
+                const SizedBox(height: 20),
+                const SizedBox(width: double.infinity, child: _PhotoTips()),
+              ],
+              if (_hasResult) ...[
+                const SizedBox(height: 24),
+
+                ClassificationReport(result: _result!),
+                const SizedBox(height: 24),
+                ResultActions(
+                  onUploadNext: _uploadNext,
+                  onSave: _saveResult,
+                  isSaved: _isSaved,
+                  isSaving: _isSaving,
+                  canSaveResult: _result!.canSave,
+                  saveFailed: _saveFailed,
+                  saveError: _saveFailed ? _errorMessage : null,
+                ),
+              ],
+
+              if (_hasImage && !_hasResult) ...[
+                const SizedBox(height: 20),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed:
+                        _hasImage &&
+                            !_isAnalyzing &&
+                            !_hasResult &&
+                            connectivity.isOnline
+                        ? _classifyImage
+                        : null,
+                    icon: Icon(
+                      _isAnalyzing
+                          ? Icons.hourglass_top_rounded
+                          : Icons.auto_awesome_outlined,
+                    ),
+                    label: Text(
+                      _isAnalyzing
+                          ? 'Analyzing...'
+                          : connectivity.isOffline
+                          ? 'Offline'
+                          : 'Classify',
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _PhotoTips extends StatelessWidget {
+  const _PhotoTips();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Wrap(
+      alignment: WrapAlignment.spaceEvenly,
+      spacing: 24,
+      runSpacing: 12,
+      children: [
+        _Tip(Icons.wb_sunny_outlined, 'Use even lighting'),
+        _Tip(Icons.center_focus_strong_outlined, 'Keep the guso in focus'),
+        _Tip(Icons.layers_outlined, 'Use a plain background'),
+      ],
+    );
+  }
+}
+
+class _Tip extends StatelessWidget {
+  const _Tip(this.icon, this.label);
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: AppColors.primary, size: 21),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
