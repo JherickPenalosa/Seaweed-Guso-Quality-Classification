@@ -1,0 +1,160 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend/models/classification_record.dart';
+import 'package:frontend/models/classification_result.dart';
+import 'package:frontend/providers/settings_provider.dart';
+import 'package:frontend/widgets/classification/classification_report.dart';
+import 'package:frontend/widgets/classification/result_actions.dart';
+import 'package:provider/provider.dart';
+
+void main() {
+  const snapshot = <String, dynamic>{
+    'classification_id': 231,
+    'species': 'KAPPAPHYCUS',
+    'quality_grade': 'Fresh',
+    'quality_confidence_percentage': 89.35,
+    'model_name': 'mobilenet_v3_large_quality',
+    'color': 'Green',
+    'visual_texture': 'High detail',
+    'image_quality': 'Good',
+    'image_features': {
+      'color': {
+        'color_distribution': {'Green': 95.86, 'Blue': 4.14},
+      },
+      'image_quality': {'brightness': 113.12},
+      'texture': {'edge_density_percentage': 32.15},
+    },
+  };
+
+  ClassificationReport saved({bool legacy = false}) =>
+      ClassificationReport.saved(
+        SavedClassificationSummary.fromJson({
+          'id': 231,
+          'model': snapshot['model_name'],
+          'confidence': 89.35,
+          'quality_grade': 'Fresh',
+          if (!legacy) 'analysis_result': snapshot,
+        }),
+      );
+
+  Widget page(SettingsProvider settings, Widget report) =>
+      ChangeNotifierProvider.value(
+        value: settings,
+        child: MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: report)),
+        ),
+      );
+
+  for (final history in [false, true]) {
+    testWidgets(
+      'Report and visibility settings in ${history ? "History" : "Classify"}',
+      (tester) async {
+        final settings = SettingsProvider();
+        final report = history
+            ? saved()
+            : ClassificationReport(
+                result: ClassificationResult.fromApiResponse({
+                  'result': snapshot,
+                }),
+              );
+        await tester.pumpWidget(page(settings, report));
+        for (final value in [
+          'Fresh',
+          '89.35%',
+          'High detail',
+          'Good',
+          '95.86%',
+          '4.14%',
+          'KAPPAPHYCUS',
+        ]) {
+          expect(find.textContaining(value), findsWidgets);
+        }
+        final stats = find.text('Photo and texture statistics');
+        await tester.ensureVisible(stats);
+        await tester.pumpAndSettle();
+        await tester.tap(stats);
+        await tester.pumpAndSettle();
+        expect(find.text('113.12'), findsOneWidget);
+        expect(find.text('32.15%'), findsOneWidget);
+        settings.setShowConfidence(false);
+        settings.setShowImageQuality(false);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('89.35%'), findsNothing);
+        expect(find.text('Good'), findsNothing);
+        expect(find.text('113.12'), findsNothing);
+        expect(find.text('95.86%'), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets('Older records keep grade without invented measurements', (
+    tester,
+  ) async {
+    await tester.pumpWidget(page(SettingsProvider(), saved(legacy: true)));
+    expect(find.text('Fresh'), findsOneWidget);
+    expect(find.textContaining('older record'), findsOneWidget);
+    expect(find.text('Image color distribution'), findsNothing);
+  });
+
+  for (final reason in [
+    'This image does not appear to contain seaweed.',
+    'Image content is uncertain.',
+  ]) {
+    testWidgets('Unverified upload: $reason', (tester) async {
+      final result = ClassificationResult.fromApiResponse({
+        'result': <String, dynamic>{
+          'message': reason,
+          'classification_id': null,
+        },
+      });
+      var uploads = 0;
+      await tester.pumpWidget(
+        page(
+          SettingsProvider(),
+          SizedBox(
+            width: 300,
+            child: Column(
+              children: [
+                ClassificationReport(result: result),
+                ResultActions(
+                  canSaveResult: result.canSave,
+                  onUploadNext: () => uploads++,
+                  onSave: () => fail('Unexpected save'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.text(reason), findsOneWidget);
+      expect(find.textContaining('cannot be saved'), findsOneWidget);
+      expect(find.text('Image characteristics'), findsNothing);
+      expect(find.text('Save result'), findsNothing);
+      await tester.tap(find.text('Save unavailable'));
+      await tester.tap(find.text('Upload another image'));
+      expect(uploads, 1);
+    });
+  }
+
+  testWidgets('A failed save keeps the result available for retry', (
+    tester,
+  ) async {
+    final result = ClassificationResult.fromApiResponse({'result': snapshot});
+    var saves = 0;
+    await tester.pumpWidget(
+      page(
+        SettingsProvider(),
+        ResultActions(
+          canSaveResult: result.canSave,
+          saveFailed: true,
+          saveError: 'Connection lost.',
+          onUploadNext: () {},
+          onSave: () => saves++,
+        ),
+      ),
+    );
+    expect(find.text('Connection lost.'), findsOneWidget);
+    await tester.tap(find.text('Retry save'));
+    expect(saves, 1);
+  });
+}
