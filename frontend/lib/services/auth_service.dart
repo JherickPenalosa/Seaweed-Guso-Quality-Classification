@@ -72,14 +72,19 @@ class AuthService {
   }
 
   // Validate a restored token using the protected history endpoint.
-  Future<bool> validateSession() async {
+  Future<bool> validateSession({ValueChanged<String>? onHistory}) async {
     if (!hasAccessToken) return false;
+    final session = accessToken;
 
     final response = await http
         .get(Uri.parse('$_baseUrl/history/me'), headers: authorizationHeaders)
         .timeout(const Duration(seconds: 15));
 
-    if (response.statusCode == 200) return true;
+    if (session != accessToken) return false;
+    if (response.statusCode == 200) {
+      onHistory?.call(response.body);
+      return true;
+    }
     if (response.statusCode == 401) {
       await clearSession();
       return false;

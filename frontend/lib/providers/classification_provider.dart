@@ -59,6 +59,7 @@ class ClassificationProvider extends ChangeNotifier {
     _historyRequestVersion++;
     _records.clear();
     _savedSummaries.clear();
+    _historyLoaded = false;
     _deletingClassificationIds.clear();
     _selectedRecord = null;
     _isLoadingHistory = false;
@@ -66,7 +67,32 @@ class ClassificationProvider extends ChangeNotifier {
     _hasUnsavedResult = false;
   }
 
-  // Called by the History screen after login or when the user refreshes History.
+  // Session validation already reads /history/me. Reuse that authenticated
+  // response before the dashboard builds, including an empty records list.
+  bool _historyLoaded = false;
+  bool get historyLoaded => _isCurrentSession && _historyLoaded;
+
+  void restoreHistory(String body) {
+    _syncSession();
+    if (!AuthService.hasAccessToken) return;
+    try {
+      _applyHistory(HistoryService.parseHistory(body));
+      notifyListeners();
+    } on FormatException {
+      // Let the dashboard request history normally if the snapshot is invalid.
+      _historyLoaded = false;
+    }
+  }
+
+  void _applyHistory(List<Map<String, dynamic>> records) {
+    final summaries = records.map(SavedClassificationSummary.fromJson).toList();
+    _savedSummaries
+      ..clear()
+      ..addAll(summaries);
+    _historyLoaded = true;
+    _historyError = null;
+  }
+
   Future<void> loadSavedHistory() async {
     _syncSession();
 
@@ -87,13 +113,7 @@ class ClassificationProvider extends ChangeNotifier {
       final response = await _historyService.fetchSavedHistory();
       if (!_isCurrentRequest(requestVersion, token)) return;
 
-      final summaries = response
-          .map((json) => SavedClassificationSummary.fromJson(json))
-          .toList(growable: false);
-
-      _savedSummaries
-        ..clear()
-        ..addAll(summaries);
+      _applyHistory(response);
     } catch (error) {
       if (!_isCurrentRequest(requestVersion, token)) return;
       _historyError = error.toString().replaceFirst('Exception: ', '');
@@ -209,6 +229,7 @@ class ClassificationProvider extends ChangeNotifier {
     _historyRequestVersion++;
     _records.clear();
     _savedSummaries.clear();
+    _historyLoaded = false;
     _deletingClassificationIds.clear();
     _selectedRecord = null;
     _isLoadingHistory = false;

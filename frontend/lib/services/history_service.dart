@@ -48,7 +48,11 @@ class HistoryService {
       );
     }
 
-    final dynamic decoded = jsonDecode(response.body);
+    return parseHistory(response.body);
+  }
+
+  static List<Map<String, dynamic>> parseHistory(String body) {
+    final dynamic decoded = jsonDecode(body);
 
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException(

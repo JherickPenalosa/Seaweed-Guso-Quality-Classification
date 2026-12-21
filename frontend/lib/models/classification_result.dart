@@ -4,6 +4,11 @@ class ClassificationResult {
   // =====================================================
 
   final int? classificationId;
+
+  bool get isUnverified => species == null && qualityGrade == null;
+  bool get canSave => !isUnverified && (classificationId ?? 0) > 0;
+
+  final Map<String, dynamic>? imageFeatures;
   final String? species;
 
   /// Species confidence as a percentage (for example, 98.75).
@@ -42,6 +47,7 @@ class ClassificationResult {
 
   const ClassificationResult({
     this.classificationId,
+    this.imageFeatures,
     this.species,
     required this.confidence,
     required this.modelName,
@@ -80,17 +86,20 @@ class ClassificationResult {
     final double speciesConfidencePercentage =
         (rawResult['confidence_percentage'] as num?)?.toDouble() ?? 0.0;
     final String backendMessage =
-        rawResult['message']?.toString() ?? 'Classification completed.';
-    final String model =
-        rawResult['model_name']?.toString() ?? 'Unknown model';
+        rawResult['message']?.toString() ??
+        (detectedSpecies == null && rawResult['quality_grade'] == null
+            ? ''
+            : 'Classification completed.');
+    final String model = rawResult['model_name']?.toString() ?? 'Unknown model';
     final int? id = (rawResult['classification_id'] as num?)?.toInt();
 
     final String? gradeFromApi = rawResult['quality_grade']?.toString().trim();
-    final String? grade =
-        (gradeFromApi == null || gradeFromApi.isEmpty) ? null : gradeFromApi;
+    final String? grade = (gradeFromApi == null || gradeFromApi.isEmpty)
+        ? null
+        : gradeFromApi;
 
-    final double? qualityConfidence =
-        (rawResult['quality_confidence'] as num?)?.toDouble();
+    final double? qualityConfidence = (rawResult['quality_confidence'] as num?)
+        ?.toDouble();
     final double? qualityConfidencePercentage =
         (rawResult['quality_confidence_percentage'] as num?)?.toDouble() ??
         (qualityConfidence == null ? null : qualityConfidence * 100);
@@ -112,8 +121,9 @@ class ClassificationResult {
     // The existing UI uses qualityClass and qualityLabel. Feed those
     // widgets the model's actual quality grade, not a fabricated A/B/C grade.
     final String qualityClass = grade ?? 'Not available';
-    final String qualityLabel =
-        grade == null ? 'Quality not analyzed' : '$grade quality';
+    final String qualityLabel = grade == null
+        ? 'Quality not analyzed'
+        : '$grade quality';
 
     final String summary;
     if (detectedSpecies == null) {
@@ -138,6 +148,9 @@ class ClassificationResult {
 
     return ClassificationResult(
       classificationId: id,
+      imageFeatures: rawResult['image_features'] is Map<String, dynamic>
+          ? rawResult['image_features'] as Map<String, dynamic>
+          : null,
       species: detectedSpecies,
       confidence: speciesConfidencePercentage,
       modelName: model,
