@@ -1,0 +1,20 @@
+# Python 3.11, run from backend/
+fastapi==0.168.3
+uvicorn==0.58.0
+python-multipart==0.0.37
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+requests==2.34.2
+SQLAlchemy==2.0.52
+psycopg2-binary==2.9.13
+torch==2.16.0
+torchvision==0.29.2
+transformers==5.27.1
+tqdm==4.70.2
+Pillow==13.0.0
+numpy==2.4.6
+opencv-python-headless==5.1.0.95
+PyJWT==2.15.1
+pwdlib[argon2]==0.4.2
+email-validator==2.4.0
