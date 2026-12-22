@@ -64,6 +64,7 @@ class AppSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final classificationProvider = context.watch<ClassificationProvider>();
 
     // Full records (including images) remain available within this session.
@@ -79,9 +80,15 @@ class AppSidebar extends StatelessWidget {
 
     final sidebar = Container(
       width: 280,
-      decoration: const BoxDecoration(
-        color: Color(0xFF041304),
-        border: Border(right: BorderSide(color: Color(0x267BDF50))),
+      decoration: BoxDecoration(
+        color: colors.sidebar,
+        border: Border(
+          right: BorderSide(
+            color: colors.isLight
+                ? colors.panelBorder
+                : const Color(0x267BDF50),
+          ),
+        ),
       ),
       child: Column(
         children: [
@@ -97,20 +104,20 @@ class AppSidebar extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.medium),
-                border: Border.all(color: const Color(0x407BDF50)),
+                border: Border.all(
+                  color: colors.isLight
+                      ? colors.panelBorder
+                      : const Color(0x407BDF50),
+                ),
               ),
               child: Row(
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 22,
-                    backgroundColor: AppColors.primaryDark,
-                    child: Icon(
-                      Icons.person,
-                      color: AppColors.primary,
-                      size: 26,
-                    ),
+                    backgroundColor: colors.selection,
+                    child: Icon(Icons.person, color: colors.primary, size: 26),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -126,8 +133,8 @@ class AppSidebar extends StatelessWidget {
                           displayName,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: colors.heading,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
@@ -143,14 +150,14 @@ class AppSidebar extends StatelessWidget {
           const SizedBox(height: 22),
 
           // Features section
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 22),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 'Workspace',
                 style: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: colors.description,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -190,11 +197,11 @@ class AppSidebar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 22),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Saved records',
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: colors.description,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -208,13 +215,13 @@ class AppSidebar extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryDark,
+                        color: colors.selection,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         savedCount.toString(),
-                        style: const TextStyle(
-                          color: AppColors.primary,
+                        style: TextStyle(
+                          color: colors.primary,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
@@ -230,19 +237,19 @@ class AppSidebar extends StatelessWidget {
             Expanded(
               child: savedCount == 0
                   ? classificationProvider.isLoadingHistory
-                        ? const Center(
+                        ? Center(
                             child: CircularProgressIndicator(
-                              color: AppColors.primary,
+                              color: colors.primary,
                               strokeWidth: 2,
                             ),
                           )
                         : classificationProvider.historyError != null
-                        ? const Padding(
+                        ? Padding(
                             padding: EdgeInsets.symmetric(horizontal: 22),
                             child: Text(
                               'Unable to load saved records. Open History to retry.',
                               style: TextStyle(
-                                color: AppColors.textMuted,
+                                color: colors.muted,
                                 fontSize: 13,
                               ),
                             ),
@@ -327,16 +334,19 @@ class _SidebarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       child: Semantics(
         selected: isSelected,
         child: Material(
-          color: isSelected ? AppColors.primaryDark : Colors.transparent,
+          color: isSelected ? colors.selection : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.medium),
           child: InkWell(
             onTap: onTap,
-            hoverColor: const Color(0x147BDF50),
+            hoverColor: colors.isLight
+                ? colors.primary.withValues(alpha: .08)
+                : const Color(0x147BDF50),
             borderRadius: BorderRadius.circular(AppRadius.medium),
             child: Container(
               width: double.infinity,
@@ -346,9 +356,7 @@ class _SidebarItem extends StatelessWidget {
                   Icon(
                     icon,
                     size: 22,
-                    color: isSelected
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
+                    color: isSelected ? colors.primary : colors.description,
                   ),
 
                   const SizedBox(width: 14),
@@ -357,9 +365,7 @@ class _SidebarItem extends StatelessWidget {
                     child: Text(
                       label,
                       style: TextStyle(
-                        color: isSelected
-                            ? AppColors.primary
-                            : AppColors.textSecondary,
+                        color: isSelected ? colors.primary : colors.description,
                         fontSize: 15,
                         fontWeight: isSelected
                             ? FontWeight.w600
@@ -368,11 +374,7 @@ class _SidebarItem extends StatelessWidget {
                     ),
                   ),
                   if (isSelected)
-                    const Icon(
-                      Icons.chevron_right,
-                      size: 18,
-                      color: AppColors.primary,
-                    ),
+                    Icon(Icons.chevron_right, size: 18, color: colors.primary),
                 ],
               ),
             ),
@@ -388,25 +390,22 @@ class _EmptyHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
       padding: EdgeInsets.symmetric(horizontal: 22),
       child: Align(
         alignment: Alignment.topLeft,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.folder_open_outlined,
-              size: 18,
-              color: AppColors.textMuted,
-            ),
+            Icon(Icons.folder_open_outlined, size: 18, color: colors.muted),
 
             SizedBox(width: 10),
 
             Expanded(
               child: Text(
                 'No saved records yet',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                style: TextStyle(color: colors.muted, fontSize: 13),
               ),
             ),
           ],
@@ -429,8 +428,9 @@ class _HistoryRecordItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Material(
-      color: isSelected ? AppColors.primaryDark : Colors.transparent,
+      color: isSelected ? colors.selection : Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadius.small),
       child: InkWell(
         onTap: onTap,
@@ -443,16 +443,16 @@ class _HistoryRecordItem extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(AppRadius.small),
                   border: Border.all(
-                    color: isSelected ? AppColors.primary : AppColors.disabled,
+                    color: isSelected ? colors.primary : colors.panelBorder,
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.image_outlined,
                   size: 18,
-                  color: AppColors.primary,
+                  color: colors.primary,
                 ),
               ),
 
@@ -467,9 +467,7 @@ class _HistoryRecordItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: isSelected
-                            ? AppColors.textPrimary
-                            : AppColors.textSecondary,
+                        color: isSelected ? colors.heading : colors.description,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -481,10 +479,7 @@ class _HistoryRecordItem extends StatelessWidget {
                       record.displayDate,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
-                      ),
+                      style: TextStyle(color: colors.muted, fontSize: 11),
                     ),
                   ],
                 ),
@@ -507,6 +502,7 @@ class _HistorySummaryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadius.small),
@@ -521,14 +517,14 @@ class _HistorySummaryItem extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(AppRadius.small),
-                  border: Border.all(color: AppColors.disabled),
+                  border: Border.all(color: colors.panelBorder),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.history_rounded,
                   size: 18,
-                  color: AppColors.primary,
+                  color: colors.primary,
                 ),
               ),
               const SizedBox(width: 10),
@@ -540,8 +536,8 @@ class _HistorySummaryItem extends StatelessWidget {
                       summary.qualityGrade,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: colors.description,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -551,10 +547,7 @@ class _HistorySummaryItem extends StatelessWidget {
                       '${summary.displayDate} · #${summary.id}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
-                      ),
+                      style: TextStyle(color: colors.muted, fontSize: 11),
                     ),
                   ],
                 ),

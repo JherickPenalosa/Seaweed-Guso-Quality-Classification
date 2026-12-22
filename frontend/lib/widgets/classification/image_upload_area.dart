@@ -52,56 +52,61 @@ class ImageUploadArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final selected = image;
     if (selected == null) {
       return Material(
-        color: AppColors.surfaceDark,
+        color: colors.inset,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.large),
-          side: const BorderSide(color: Color(0x807BDF50)),
+          side: BorderSide(color: colors.primary.withValues(alpha: .5)),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: _busy ? null : () => _pickImage(context),
-          hoverColor: const Color(0x117BDF50),
-          focusColor: const Color(0x227BDF50),
+          hoverColor: colors.isLight
+              ? colors.primary.withValues(alpha: .06)
+              : const Color(0x117BDF50),
+          focusColor: colors.isLight
+              ? colors.primary.withValues(alpha: .12)
+              : const Color(0x227BDF50),
           child: SizedBox(
             width: double.infinity,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 16),
               child: Column(
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 26,
-                    backgroundColor: AppColors.primaryDark,
+                    backgroundColor: colors.selection,
                     child: Icon(
                       Icons.add_photo_alternate_outlined,
                       size: 28,
-                      color: AppColors.primary,
+                      color: colors.primary,
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     'Upload a guso photo',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: colors.heading,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'PNG, JPG or JPEG',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: colors.description),
                   ),
                   const SizedBox(height: 18),
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
+                      color: colors.primary,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: 24,
                         vertical: 12,
@@ -109,7 +114,9 @@ class ImageUploadArea extends StatelessWidget {
                       child: Text(
                         'Choose image',
                         style: TextStyle(
-                          color: AppColors.background,
+                          color: colors.isLight
+                              ? colors.onPrimary
+                              : colors.canvas,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -125,7 +132,7 @@ class ImageUploadArea extends StatelessWidget {
 
     final filename = Row(
       children: [
-        const Icon(Icons.image_outlined, size: 20, color: AppColors.primary),
+        Icon(Icons.image_outlined, size: 20, color: colors.primary),
         const SizedBox(width: 8),
         Expanded(
           child: Tooltip(
@@ -134,7 +141,7 @@ class ImageUploadArea extends StatelessWidget {
               selected.fileName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: colors.description),
             ),
           ),
         ),
@@ -166,9 +173,13 @@ class ImageUploadArea extends StatelessWidget {
                 .toDouble(),
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: AppColors.surfaceDark,
+              color: colors.inset,
               borderRadius: BorderRadius.circular(AppRadius.large),
-              border: Border.all(color: const Color(0x407BDF50)),
+              border: Border.all(
+                color: colors.isLight
+                    ? colors.panelBorder
+                    : const Color(0x407BDF50),
+              ),
             ),
             child: Image.memory(
               selected.bytes,

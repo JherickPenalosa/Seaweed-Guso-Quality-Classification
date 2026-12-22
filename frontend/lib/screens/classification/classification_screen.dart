@@ -334,6 +334,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
   }
 
   Widget _buildWelcomeSection(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final intro = LayoutBuilder(
       builder: (context, bounds) {
         final large = bounds.maxWidth >= 380;
@@ -350,7 +351,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                       ? 'Welcome back'
                       : 'Welcome back, $firstName',
                   style: TextStyle(
-                    color: AppColors.primary,
+                    color: colors.primary,
                     fontSize: large ? 20 : 17,
                     fontWeight: FontWeight.w600,
                   ),
@@ -361,7 +362,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
             Text(
               'Classify Guso quality',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: colors.heading,
                 fontSize: (bounds.maxWidth * .097).clamp(30.0, 44.0).toDouble(),
                 fontWeight: FontWeight.bold,
                 height: 1.15,
@@ -377,7 +378,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                   ? 'Check your photo below, then select Classify.'
                   : 'Upload a photo of your guso to see its quality grade, color, and texture.',
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: colors.description,
                 fontSize: large ? 18 : 16,
                 height: 1.5,
               ),
@@ -417,6 +418,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
   }
 
   Widget _buildCarouselSection(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
         LayoutBuilder(
@@ -447,22 +449,20 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
                             return Container(
-                              color: AppColors.surfaceDark,
-                              child: const Center(
+                              color: colors.inset,
+                              child: Center(
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
                                       Icons.image_not_supported_outlined,
-                                      color: AppColors.textMuted,
+                                      color: colors.muted,
                                       size: 42,
                                     ),
                                     SizedBox(height: 10),
                                     Text(
                                       'Carousel image unavailable',
-                                      style: TextStyle(
-                                        color: AppColors.textMuted,
-                                      ),
+                                      style: TextStyle(color: colors.muted),
                                     ),
                                   ],
                                 ),
@@ -507,7 +507,11 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                 width: isActive ? 22 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: isActive ? AppColors.primary : Colors.white38,
+                  color: isActive
+                      ? colors.primary
+                      : (colors.isLight
+                            ? colors.primary.withValues(alpha: .25)
+                            : Colors.white38),
                   borderRadius: BorderRadius.circular(999),
                 ),
               );
@@ -516,7 +520,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
               IconButton(
                 tooltip: _paused ? 'Play slides' : 'Pause slides',
                 iconSize: 19,
-                color: AppColors.textSecondary,
+                color: colors.description,
                 icon: Icon(
                   _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                 ),
@@ -542,7 +546,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
       shape: const CircleBorder(),
       child: IconButton(
         onPressed: onPressed,
-        icon: Icon(icon, color: AppColors.textPrimary, size: 30),
+        icon: Icon(icon, color: Colors.white, size: 30),
         tooltip: icon == Icons.chevron_left ? 'Previous slide' : 'Next slide',
       ),
     );
@@ -736,16 +740,17 @@ class _Tip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: AppColors.primary, size: 21),
+        Icon(icon, color: colors.primary, size: 21),
         const SizedBox(width: 10),
         Flexible(
           child: Text(
             label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: colors.description,
               fontSize: 15,
               fontWeight: FontWeight.w500,
             ),

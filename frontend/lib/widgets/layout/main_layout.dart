@@ -7,7 +7,7 @@ import '../../app/theme.dart';
 import '../../screens/classification/classification_screen.dart';
 import '../../screens/history/history_screen.dart';
 import '../../screens/settings/settings_screen.dart';
-import '../landing/landing_background.dart';
+
 import 'app_sidebar.dart';
 import '../../screens/seaweed_guide/seaweed_guide_screen.dart';
 
@@ -58,6 +58,24 @@ class _MainLayoutState extends State<MainLayout> {
   }
 
   Widget _buildCurrentPage() {
+    // Keep the selected image and report alive while changing preferences.
+    final active = _selectedIndex == 0;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Offstage(
+          offstage: !active,
+          child: TickerMode(
+            enabled: active,
+            child: const ClassificationScreen(),
+          ),
+        ),
+        if (!active) _buildSecondaryPage(),
+      ],
+    );
+  }
+
+  Widget _buildSecondaryPage() {
     switch (_selectedIndex) {
       case 1:
         // Keep detail routes within the dashboard content area.
@@ -77,11 +95,10 @@ class _MainLayoutState extends State<MainLayout> {
         return HistoryScreen(initialRecordId: _historyRecordId);
 
       case 3:
-        return const LandingBackground(child: SettingsScreen());
+        return const SettingsScreen();
 
-      case 0:
       default:
-        return const ClassificationScreen();
+        throw StateError("Unknown dashboard page");
     }
   }
 
@@ -109,18 +126,19 @@ class _MainLayoutState extends State<MainLayout> {
         final isDesktop = constraints.maxWidth >= _desktopBreakpoint;
 
         if (isDesktop) {
-          return _buildDesktopLayout();
+          return _buildDesktopLayout(context);
         }
 
-        return _buildCompactLayout();
+        return _buildCompactLayout(context);
       },
     );
   }
 
-  Widget _buildDesktopLayout() {
+  Widget _buildDesktopLayout(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.canvas,
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -135,7 +153,7 @@ class _MainLayoutState extends State<MainLayout> {
 
           Expanded(
             child: Container(
-              color: AppColors.background,
+              color: colors.canvas,
               child: SafeArea(child: _buildCurrentPage()),
             ),
           ),
@@ -144,14 +162,15 @@ class _MainLayoutState extends State<MainLayout> {
     );
   }
 
-  Widget _buildCompactLayout() {
+  Widget _buildCompactLayout(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.canvas,
 
       drawer: Drawer(
         width: 280,
-        backgroundColor: AppColors.sidebar,
+        backgroundColor: colors.isLight ? colors.sidebar : AppColors.sidebar,
         child: SafeArea(
           child: AppSidebar(
             selectedIndex: _selectedIndex,
@@ -166,26 +185,26 @@ class _MainLayoutState extends State<MainLayout> {
 
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: AppColors.sidebar,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: colors.isLight ? colors.sidebar : AppColors.sidebar,
+        foregroundColor: colors.heading,
         titleSpacing: 4,
         title: Row(
           children: [
             RichText(
-              text: const TextSpan(
+              text: TextSpan(
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
                 children: [
                   TextSpan(
                     text: 'g',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: colors.heading),
                   ),
                   TextSpan(
                     text: 'US',
-                    style: TextStyle(color: AppColors.primary),
+                    style: TextStyle(color: colors.primary),
                   ),
                   TextSpan(
                     text: 'o',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: colors.heading),
                   ),
                 ],
               ),
@@ -193,14 +212,14 @@ class _MainLayoutState extends State<MainLayout> {
 
             const SizedBox(width: 12),
 
-            Container(width: 1, height: 20, color: AppColors.disabled),
+            Container(width: 1, height: 20, color: colors.panelBorder),
 
             const SizedBox(width: 12),
 
             Text(
               _currentPageTitle(),
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: colors.heading,
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
@@ -213,7 +232,7 @@ class _MainLayoutState extends State<MainLayout> {
         child: Container(
           width: double.infinity,
           height: double.infinity,
-          color: AppColors.background,
+          color: colors.canvas,
           child: _buildCurrentPage(),
         ),
       ),

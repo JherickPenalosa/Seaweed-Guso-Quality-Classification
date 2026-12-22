@@ -14,6 +14,7 @@ class AnalyzingOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Stack(
       children: [
         child,
@@ -26,7 +27,7 @@ class AnalyzingOverlay extends StatelessWidget {
               excludeSemantics: true,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppColors.background.withValues(alpha: 0.76),
+                  color: colors.canvas.withValues(alpha: 0.76),
                   borderRadius: BorderRadius.circular(AppRadius.large),
                 ),
                 child: Center(
@@ -41,43 +42,43 @@ class AnalyzingOverlay extends StatelessWidget {
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
-                              const CircleAvatar(
+                              CircleAvatar(
                                 radius: 27,
-                                backgroundColor: AppColors.primaryDark,
+                                backgroundColor: colors.selection,
                                 child: Icon(
                                   Icons.eco_outlined,
-                                  color: AppColors.primary,
+                                  color: colors.primary,
                                   size: 30,
                                 ),
                               ),
                               if (!MediaQuery.disableAnimationsOf(context))
-                                const Positioned.fill(
+                                Positioned.fill(
                                   child: CircularProgressIndicator(
                                     strokeWidth: 3,
                                     strokeCap: StrokeCap.round,
                                     backgroundColor: Colors.white24,
-                                    color: AppColors.primary,
+                                    color: colors.primary,
                                   ),
                                 ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 18),
-                        const Text(
+                        Text(
                           'Analyzing your photo',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppColors.textPrimary,
+                            color: colors.heading,
                             fontSize: 20,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Your result will appear below.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppColors.textSecondary,
+                            color: colors.description,
                             fontSize: 14,
                           ),
                         ),
