@@ -20,8 +20,9 @@ class AuthLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -56,10 +57,10 @@ class AuthLayout extends StatelessWidget {
                                     OutlinedButton.icon(
                                       onPressed: onBack,
                                       style: OutlinedButton.styleFrom(
-                                        foregroundColor: AppColors.primary,
-                                        backgroundColor: AppColors.surfaceDark,
+                                        foregroundColor: colors.primary,
+                                        backgroundColor: colors.inset,
                                         side: BorderSide(
-                                          color: AppColors.primary.withValues(
+                                          color: colors.primary.withValues(
                                             alpha: 0.55,
                                           ),
                                         ),
@@ -96,13 +97,13 @@ class AuthLayout extends StatelessWidget {
                                               box.maxWidth < 600 ? 18 : 32,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: AppColors.surface,
+                                              color: colors.surface,
                                               borderRadius:
                                                   BorderRadius.circular(
                                                     AppRadius.extraLarge,
                                                   ),
                                               border: Border.all(
-                                                color: AppColors.primary
+                                                color: colors.primary
                                                     .withValues(alpha: 0.42),
                                               ),
                                             ),
@@ -135,14 +136,15 @@ class _SampleAssessment extends StatelessWidget {
   const _SampleAssessment();
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      color: const Color(0xFF10281A),
+      color: colors.isLight ? colors.surface : const Color(0xFF10281A),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        side: const BorderSide(color: Colors.white12),
+        side: BorderSide(color: colors.separator),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -155,17 +157,14 @@ class _SampleAssessment extends StatelessWidget {
               semanticLabel: 'Guso held above the water',
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   'Sample assessment',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 15,
-                  ),
+                  style: TextStyle(color: colors.description, fontSize: 15),
                 ),
                 SizedBox(height: 10),
                 Wrap(
@@ -176,7 +175,7 @@ class _SampleAssessment extends StatelessWidget {
                     Text(
                       'Fresh',
                       style: TextStyle(
-                        color: AppColors.primary,
+                        color: colors.primary,
                         fontSize: 30,
                         fontWeight: FontWeight.w700,
                       ),
@@ -184,7 +183,7 @@ class _SampleAssessment extends StatelessWidget {
                     Text(
                       '94% confidence',
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: colors.heading,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -196,8 +195,8 @@ class _SampleAssessment extends StatelessWidget {
                   value: 0.94,
                   minHeight: 6,
                   borderRadius: BorderRadius.all(Radius.circular(6)),
-                  color: AppColors.primary,
-                  backgroundColor: Colors.white12,
+                  color: colors.primary,
+                  backgroundColor: colors.separator,
                   semanticsLabel: 'Sample quality confidence',
                 ),
               ],
@@ -221,6 +220,7 @@ class AuthSubmitButton extends StatelessWidget {
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       width: double.infinity,
       child: FilledButton.icon(
@@ -228,8 +228,8 @@ class AuthSubmitButton extends StatelessWidget {
         icon: Icon(icon, size: 20),
         label: Text(label),
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.background,
+          backgroundColor: colors.primary,
+          foregroundColor: colors.buttonInk,
           minimumSize: const Size(0, 50),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

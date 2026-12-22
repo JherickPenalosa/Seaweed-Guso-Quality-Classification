@@ -37,13 +37,14 @@ class _LandingLoginFormState extends State<LandingLoginForm> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Welcome back',
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: colors.heading,
             fontSize: 28,
             fontWeight: FontWeight.w800,
           ),
@@ -51,10 +52,10 @@ class _LandingLoginFormState extends State<LandingLoginForm> {
 
         const SizedBox(height: 8),
 
-        const Text(
+        Text(
           'Log in to your gUSo account.',
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: colors.description,
             fontSize: 14,
             height: 1.5,
           ),
@@ -65,7 +66,7 @@ class _LandingLoginFormState extends State<LandingLoginForm> {
         TextField(
           controller: _identifierController,
           keyboardType: TextInputType.emailAddress,
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: colors.heading),
           decoration: const InputDecoration(
             floatingLabelBehavior: FloatingLabelBehavior.always,
             labelText: 'Email or contact number',
@@ -78,7 +79,7 @@ class _LandingLoginFormState extends State<LandingLoginForm> {
         TextField(
           controller: _passwordController,
           obscureText: _obscurePassword,
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: colors.heading),
           onSubmitted: (_) {
             _submitLogin();
           },
@@ -112,7 +113,7 @@ class _LandingLoginFormState extends State<LandingLoginForm> {
           child: TextButton(
             onPressed: widget.onForgotPasswordPressed,
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
+              foregroundColor: colors.primary,
               padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
             ),
             child: const Text(
@@ -135,14 +136,14 @@ class _LandingLoginFormState extends State<LandingLoginForm> {
           child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text(
+              Text(
                 "Don't have an account? ",
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                style: TextStyle(color: colors.description, fontSize: 14),
               ),
               TextButton(
                 onPressed: widget.onRegisterPressed,
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
+                  foregroundColor: colors.primary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 4,
                     vertical: 2,

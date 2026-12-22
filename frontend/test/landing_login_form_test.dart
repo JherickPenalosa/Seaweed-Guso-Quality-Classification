@@ -1,3 +1,4 @@
+import 'package:frontend/app/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:frontend/screens/home/home_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,48 +48,53 @@ class _Destination extends NavigatorObserver {
 }
 
 void main() {
-  testWidgets(
-    'registration verification supports SMS and email without sending a code',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(320, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AuthScreen(
-            page: AuthPage.register,
-            service: _AcceptedLogin(),
-            navbar: (_) => const SizedBox.shrink(),
-            footer: (_) => const SizedBox.shrink(),
+  for (final theme in [AppTheme.darkTheme, AppTheme.lightTheme]) {
+    testWidgets(
+      '${theme.brightness} registration verification supports SMS and email without sending a code',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: AuthScreen(
+              page: AuthPage.register,
+              service: _AcceptedLogin(),
+              navbar: (_) => const SizedBox.shrink(),
+              footer: (_) => const SizedBox.shrink(),
+            ),
           ),
-        ),
-      );
-      const inputs = [
-        'Test',
-        'User',
-        'test@example.com',
-        '09123456789',
-        'example-password',
-        'example-password',
-      ];
-      for (var i = 0; i < inputs.length; i++) {
-        await tester.enterText(find.byType(TextField).at(i), inputs[i]);
-      }
-      for (final label in [
-        'Create account',
-        'Verify via SMS',
-        'Verify via Email',
-        'Verify later',
-      ]) {
-        final target = find.text(label);
-        await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
-        await tester.pumpAndSettle();
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-      }
-      expect(find.text('Welcome back'), findsOneWidget);
-    },
-  );
-
+        );
+        const inputs = [
+          'Test',
+          'User',
+          'test@example.com',
+          '09123456789',
+          'example-password',
+          'example-password',
+        ];
+        for (var i = 0; i < inputs.length; i++) {
+          await tester.enterText(find.byType(TextField).at(i), inputs[i]);
+        }
+        for (final label in [
+          'Create account',
+          'Verify via SMS',
+          'Verify via Email',
+          'Verify later',
+        ]) {
+          final target = find.text(label);
+          await Scrollable.ensureVisible(
+            tester.element(target),
+            alignment: 0.5,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('Welcome back'), findsOneWidget);
+      },
+    );
+  }
   testWidgets('successful login routes to the workspace', (tester) async {
     final observer = _Destination();
     await tester.pumpWidget(
@@ -138,45 +144,53 @@ void main() {
     );
   });
 
-  for (final width in [320.0, 768.0, 1440.0]) {
-    testWidgets('authentication routes and back actions at $width', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(Size(width, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      Future<void> tap(String label) async {
-        final target = find.text(label).last;
-        await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
-        await tester.pumpAndSettle();
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-      }
+  for (final theme in [AppTheme.darkTheme, AppTheme.lightTheme]) {
+    for (final width in [320.0, 768.0, 1440.0]) {
+      testWidgets(
+        '${theme.brightness} authentication routes and back actions at $width',
+        (tester) async {
+          await tester.binding.setSurfaceSize(Size(width, 900));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          Future<void> tap(String label) async {
+            final target = find.text(label).last;
+            await Scrollable.ensureVisible(
+              tester.element(target),
+              alignment: 0.5,
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+          }
 
-      await tester.pumpWidget(const MaterialApp(home: LandingScreen()));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(
-          of: find.byType(LandingNavbar),
-          matching: find.text('Log in'),
-        ),
+          await tester.pumpWidget(
+            MaterialApp(theme: theme, home: const LandingScreen()),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(
+              of: find.byType(LandingNavbar),
+              matching: find.text('Log in'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Welcome back'), findsOneWidget);
+          expect(find.byType(LandingDevicePreview), findsNothing);
+          expect(
+            find.text('Sample assessment'),
+            width >= 1060 ? findsOneWidget : findsNothing,
+          );
+          await tap('Forgot password?');
+          expect(find.text('Send recovery code'), findsOneWidget);
+          await tap('Back to login');
+          await tap('Register');
+          expect(find.text('Create account'), findsOneWidget);
+          await tap('Create account');
+          expect(find.text('Please enter your first name.'), findsOneWidget);
+          await tap('Log in');
+          await tap('Back to Landing Page');
+          expect(find.byType(LandingDevicePreview), findsOneWidget);
+        },
       );
-      await tester.pumpAndSettle();
-      expect(find.text('Welcome back'), findsOneWidget);
-      expect(find.byType(LandingDevicePreview), findsNothing);
-      expect(
-        find.text('Sample assessment'),
-        width >= 1060 ? findsOneWidget : findsNothing,
-      );
-      await tap('Forgot password?');
-      expect(find.text('Send recovery code'), findsOneWidget);
-      await tap('Back to login');
-      await tap('Register');
-      expect(find.text('Create account'), findsOneWidget);
-      await tap('Create account');
-      expect(find.text('Please enter your first name.'), findsOneWidget);
-      await tap('Log in');
-      await tap('Back to Landing Page');
-      expect(find.byType(LandingDevicePreview), findsOneWidget);
-    });
+    }
   }
 }

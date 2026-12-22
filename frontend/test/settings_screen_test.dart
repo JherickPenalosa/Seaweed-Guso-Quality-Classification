@@ -1,19 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/app/app.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/providers/settings_provider.dart';
 import 'package:frontend/screens/settings/settings_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:frontend/providers/classification_provider.dart';
 
 void main() {
   for (final width in [320.0, 1280.0]) {
     testWidgets('Settings and account safeguards at $width', (tester) async {
       await tester.binding.setSurfaceSize(Size(width, 720));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      SharedPreferences.setMockInitialValues({});
       final settings = SettingsProvider();
+      final classification = ClassificationProvider()..setUnsavedResult(true);
+      addTearDown(classification.dispose);
+      addTearDown(settings.dispose);
       await tester.pumpWidget(
         ChangeNotifierProvider.value(
           value: settings,
-          child: const MaterialApp(home: Scaffold(body: SettingsScreen())),
+          child: ChangeNotifierProvider.value(
+            value: classification,
+            child: const ThemedApp(home: Scaffold(body: SettingsScreen())),
+          ),
         ),
       );
       Future<void> tap(String label) async {
@@ -24,6 +34,27 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      Brightness appearance() =>
+          Theme.of(tester.element(find.text('Appearance'))).brightness;
+      expect(appearance(), Brightness.dark);
+      await tap('Light');
+      expect(appearance(), Brightness.light);
+      final restored = SettingsProvider();
+      await restored.restoreAppearance();
+      expect(restored.themeMode, ThemeMode.light);
+      restored.dispose();
+      final platform = tester.binding.platformDispatcher;
+      addTearDown(platform.clearPlatformBrightnessTestValue);
+      platform.platformBrightnessTestValue = Brightness.dark;
+      await tap('System');
+      expect(appearance(), Brightness.dark);
+      platform.platformBrightnessTestValue = Brightness.light;
+      await tester.pumpAndSettle();
+      expect(appearance(), Brightness.light);
+      await tap('Dark');
+      expect(appearance(), Brightness.dark);
+      expect(classification.hasUnsavedResult, isTrue);
+      if (width == 320) await tap('Light');
       await tap('Show confidence');
       expect(settings.showConfidence, isFalse);
       await tap('Show image quality');

@@ -1,3 +1,11 @@
+import 'package:frontend/app/app.dart';
+import 'package:frontend/app/theme.dart';
+
+import 'dart:convert';
+
+import 'package:frontend/models/selected_image.dart';
+import 'package:frontend/widgets/classification/image_upload_area.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/models/classification_record.dart';
@@ -40,6 +48,96 @@ class _RestoredHistory extends _History {
 }
 
 void main() {
+  testWidgets('History keeps the selected record across theme changes', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1500, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsProvider();
+    final history = _History();
+    addTearDown(settings.dispose);
+    addTearDown(history.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ClassificationProvider>.value(value: history),
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
+        ],
+        child: const ThemedApp(home: MainLayout()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fresh'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved classification #12'), findsOneWidget);
+    await tester.tap(find.text('sample11.jpg'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved classification #11'), findsOneWidget);
+    final loads = history.loads;
+    await settings.setThemeMode(ThemeMode.light);
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Saved classification #11')))
+          .brightness,
+      Brightness.light,
+    );
+    expect(find.byType(HistoryScreen), findsOneWidget);
+    expect(history.loads, loads);
+  });
+  testWidgets(
+    'Changing appearance keeps the selected photo and saved records',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(1440, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final history = _RestoredHistory();
+      addTearDown(history.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ClassificationProvider>.value(
+              value: history,
+            ),
+            ChangeNotifierProvider(create: (_) => SettingsProvider()),
+            ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
+          ],
+          child: const ThemedApp(home: MainLayout()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final upload = find.byType(ImageUploadArea);
+      final image = SelectedImage(
+        fileName: 'guso.png',
+        bytes: base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        ),
+      );
+      tester.widget<ImageUploadArea>(upload).onImageChanged(image);
+      await tester.pumpAndSettle();
+      for (final label in ['Settings', 'Light', 'Classify']) {
+        await tester.tap(
+          label == 'Light'
+              ? find.text(label)
+              : find.descendant(
+                  of: find.byType(AppSidebar),
+                  matching: find.text(label),
+                ),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(tester.widget<ImageUploadArea>(upload).image, same(image));
+      expect(Theme.of(tester.element(upload)).brightness, Brightness.light);
+      expect(
+        Theme.of(tester.element(find.byType(AppSidebar))).brightness,
+        Brightness.light,
+      );
+      expect(history.loads, 1);
+      expect(find.text('Poor'), findsOneWidget);
+    },
+  );
+
   testWidgets('Dashboard pages share guide margins', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1536, 850));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -53,7 +151,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => SettingsProvider()),
           ChangeNotifierProvider(create: (_) => SeaweedLanguageProvider()),
         ],
-        child: const MaterialApp(home: MainLayout()),
+        child: const ThemedApp(home: MainLayout()),
       ),
     );
     await tester.pumpAndSettle();
@@ -73,6 +171,8 @@ void main() {
       if (label == 'Seaweed Guide') {
         final header = find.byType(GuideHeader);
         final original = tester.getRect(header);
+        SharedPreferences.setMockInitialValues({});
+        final settings = tester.element(header).read<SettingsProvider>();
         await tester.enterText(find.byType(TextField), 'guso');
         await tester.pumpAndSettle();
         await tester.tap(find.text('Bisaya'));
@@ -85,6 +185,14 @@ void main() {
           await tester.tap(details);
           await tester.pumpAndSettle();
           expect(find.byType(AppSidebar), findsOneWidget);
+          await settings.setThemeMode(
+            systemBack ? ThemeMode.light : ThemeMode.dark,
+          );
+          await tester.pumpAndSettle();
+          expect(
+            Theme.of(tester.element(header)).brightness,
+            systemBack ? Brightness.light : Brightness.dark,
+          );
           expect(tester.getRect(header), original);
           expect(find.text('Guso'), findsOneWidget);
           if (systemBack) {
@@ -138,61 +246,71 @@ void main() {
     },
   );
 
-  for (final width in [1440.0, 420.0]) {
-    testWidgets('Browse saved records at $width', (tester) async {
-      await tester.binding.setSurfaceSize(Size(width, 850));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final history = _History();
-      int? selected;
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            ChangeNotifierProvider<ClassificationProvider>.value(
-              value: history,
-            ),
-            ChangeNotifierProvider(create: (_) => SettingsProvider()),
-          ],
-          child: MaterialApp(
-            home: Scaffold(
-              body: StatefulBuilder(
-                builder: (context, update) {
-                  return Row(
-                    children: [
-                      if (width > 1000 || selected == null)
-                        AppSidebar(
-                          selectedIndex: selected == null ? 0 : 2,
-                          onMenuSelected: (_) {},
-                          onRecordSelected: (id) => update(() => selected = id),
-                        ),
-                      if (selected != null)
-                        Expanded(
-                          child: HistoryScreen(initialRecordId: selected),
-                        ),
-                    ],
-                  );
-                },
+  for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+    for (final width in [1440.0, 420.0]) {
+      testWidgets('Browse saved records at $width in ${theme.brightness}', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(Size(width, 850));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final history = _History();
+        int? selected;
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider<ClassificationProvider>.value(
+                value: history,
+              ),
+              ChangeNotifierProvider(create: (_) => SettingsProvider()),
+            ],
+            child: MaterialApp(
+              theme: theme,
+              home: Scaffold(
+                body: StatefulBuilder(
+                  builder: (context, update) {
+                    return Row(
+                      children: [
+                        if (width > 1000 || selected == null)
+                          AppSidebar(
+                            selectedIndex: selected == null ? 0 : 2,
+                            onMenuSelected: (_) {},
+                            onRecordSelected: (id) =>
+                                update(() => selected = id),
+                          ),
+                        if (selected != null)
+                          Expanded(
+                            child: HistoryScreen(initialRecordId: selected),
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.tap(find.text('Poor'));
-      await tester.pumpAndSettle();
-      expect(find.text('Saved records'), findsOneWidget);
-      expect(find.text('Saved classification #11'), findsOneWidget);
-      await tester.tap(find.text('sample12.jpg'));
-      await tester.pumpAndSettle();
-      expect(find.text('Saved classification #12'), findsOneWidget);
-      await tester.tap(find.byTooltip('Refresh saved history'));
-      await tester.pumpAndSettle();
-      expect(history.loads, 2);
-      expect(find.text('Saved classification #12'), findsOneWidget);
-      await tester.tap(find.byTooltip('Delete saved classification'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Delete record #12'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(find.text('Saved classification #12'), findsOneWidget);
-    });
+        );
+        await tester.tap(find.text('Poor'));
+        await tester.pumpAndSettle();
+        expect(find.text('Saved records'), findsOneWidget);
+        expect(find.text('Saved classification #11'), findsOneWidget);
+        await tester.tap(find.text('sample12.jpg'));
+        await tester.pumpAndSettle();
+        expect(find.text('Saved classification #12'), findsOneWidget);
+        await tester.tap(find.byTooltip('Refresh saved history'));
+        await tester.pumpAndSettle();
+        expect(history.loads, 2);
+        expect(find.text('Saved classification #12'), findsOneWidget);
+        await tester.tap(find.byTooltip('Delete saved classification'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Delete record #12'), findsOneWidget);
+        expect(
+          Theme.of(tester.element(find.byType(AlertDialog))).brightness,
+          theme.brightness,
+        );
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.text('Saved classification #12'), findsOneWidget);
+      });
+    }
   }
 }

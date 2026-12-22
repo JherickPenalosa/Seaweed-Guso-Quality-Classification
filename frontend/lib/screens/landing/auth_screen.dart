@@ -514,30 +514,30 @@ class _AccountVerificationDialogState
     required IconData icon,
     required String label,
   }) {
+    final colors = Theme.of(context).colorScheme;
     final selected = _channel == channel;
     return OutlinedButton.icon(
       onPressed: _busy ? null : () => _selectChannel(channel),
       icon: Icon(icon, size: 18),
       label: Text(label),
       style: OutlinedButton.styleFrom(
-        foregroundColor: selected ? AppColors.primary : AppColors.textSecondary,
-        backgroundColor: selected ? AppColors.primaryDark : AppColors.surface,
-        side: BorderSide(
-          color: selected ? AppColors.primary : AppColors.disabled,
-        ),
+        foregroundColor: selected ? colors.primary : colors.description,
+        backgroundColor: selected ? colors.selection : colors.surface,
+        side: BorderSide(color: selected ? colors.primary : colors.panelBorder),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final isEmail = _channel == _VerificationChannel.email;
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      backgroundColor: AppColors.surface,
+      backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.large),
-        side: const BorderSide(color: AppColors.borderPrimary),
+        side: BorderSide(color: colors.primary),
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -550,11 +550,11 @@ class _AccountVerificationDialogState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
                   Icon(
                     Icons.verified_user_outlined,
-                    color: AppColors.primary,
+                    color: colors.primary,
                     size: 28,
                   ),
                   SizedBox(width: 12),
@@ -562,7 +562,7 @@ class _AccountVerificationDialogState
                     child: Text(
                       'Verify your gUSo account',
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: colors.heading,
                         fontSize: 21,
                         fontWeight: FontWeight.bold,
                       ),
@@ -571,11 +571,11 @@ class _AccountVerificationDialogState
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Choose one verification method. We will send a six-digit '
                 'code to the email address or phone number registered with '
                 'your account.',
-                style: TextStyle(color: AppColors.textSecondary, height: 1.4),
+                style: TextStyle(color: colors.description, height: 1.4),
               ),
               const SizedBox(height: 18),
               if (widget.allowEmail)
@@ -596,10 +596,10 @@ class _AccountVerificationDialogState
                   ],
                 )
               else
-                const Text(
+                Text(
                   'No email was provided during registration. '
                   'Only mobile verification is available for this account.',
-                  style: TextStyle(color: AppColors.textSecondary, height: 1.4),
+                  style: TextStyle(color: colors.description, height: 1.4),
                 ),
               const SizedBox(height: 18),
               TextField(
@@ -608,7 +608,7 @@ class _AccountVerificationDialogState
                 keyboardType: isEmail
                     ? TextInputType.emailAddress
                     : TextInputType.phone,
-                style: const TextStyle(color: AppColors.textPrimary),
+                style: TextStyle(color: colors.heading),
                 decoration: InputDecoration(
                   labelText: isEmail
                       ? 'Registered email address'
@@ -623,11 +623,11 @@ class _AccountVerificationDialogState
               ),
               if (!isEmail) ...[
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Real SMS requires an active provider and credits. '
                   'Development mode prints the OTP only in the private '
                   'FastAPI terminal for the designated test number.',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  style: TextStyle(color: colors.muted, fontSize: 12),
                 ),
               ],
               const SizedBox(height: 14),
@@ -667,7 +667,7 @@ class _AccountVerificationDialogState
                   LengthLimitingTextInputFormatter(6),
                 ],
                 maxLength: 6,
-                style: const TextStyle(color: AppColors.textPrimary),
+                style: TextStyle(color: colors.heading),
                 decoration: const InputDecoration(
                   labelText: 'Six-digit verification code',
                   hintText: '000000',
@@ -680,14 +680,14 @@ class _AccountVerificationDialogState
                 const SizedBox(height: 6),
                 Text(
                   _message!,
-                  style: const TextStyle(color: AppColors.primary, height: 1.4),
+                  style: TextStyle(color: colors.primary, height: 1.4),
                 ),
               ],
               if (_error != null) ...[
                 const SizedBox(height: 6),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.error, height: 1.4),
+                  style: TextStyle(color: colors.error, height: 1.4),
                 ),
               ],
               const SizedBox(height: 18),
@@ -717,8 +717,10 @@ class _AccountVerificationDialogState
                         _verifyingCode ? 'Verifying...' : 'Verify OTP',
                       ),
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.black,
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.isLight
+                            ? colors.onPrimary
+                            : Colors.black,
                       ),
                     ),
                   ],

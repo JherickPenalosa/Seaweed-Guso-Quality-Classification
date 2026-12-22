@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
+import '../../widgets/landing/landing_background.dart';
 import '../../widgets/layout/page_content.dart';
 import '../../widgets/common/confirmation_dialog.dart';
 import '../../providers/classification_provider.dart';
@@ -18,6 +19,15 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return const LandingBackground(child: _SettingsContent());
+  }
+}
+
+class _SettingsContent extends StatelessWidget {
+  const _SettingsContent();
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final settings = context.watch<SettingsProvider>();
 
     return SingleChildScrollView(
@@ -25,13 +35,9 @@ class SettingsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(
-                  Icons.settings_outlined,
-                  size: 32,
-                  color: AppColors.primary,
-                ),
+                Icon(Icons.settings_outlined, size: 32, color: colors.primary),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -39,22 +45,102 @@ class SettingsScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: colors.heading,
                     ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Choose what appears in your results and manage your account.',
               style: TextStyle(
                 fontSize: 16,
                 height: 1.5,
-                color: AppColors.textSecondary,
+                color: colors.description,
               ),
             ),
             const SizedBox(height: 24),
+            _SettingsSection(
+              title: 'Appearance',
+              icon: Icons.palette_outlined,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          for (final (mode, label, icon) in const [
+                            (
+                              ThemeMode.light,
+                              'Light',
+                              Icons.light_mode_outlined,
+                            ),
+                            (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
+                            (
+                              ThemeMode.system,
+                              'System',
+                              Icons.brightness_auto_outlined,
+                            ),
+                          ])
+                            ChoiceChip(
+                              avatar: Icon(
+                                icon,
+                                size: 19,
+                                color: settings.themeMode == mode
+                                    ? colors.primary
+                                    : colors.description,
+                              ),
+                              label: Text(label),
+                              labelStyle: TextStyle(
+                                color: settings.themeMode == mode
+                                    ? colors.primary
+                                    : colors.heading,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              selected: settings.themeMode == mode,
+                              selectedColor: colors.selection,
+                              backgroundColor: colors.surface,
+                              side: BorderSide(
+                                color: settings.themeMode == mode
+                                    ? colors.primary
+                                    : colors.panelBorder,
+                              ),
+                              onSelected: (selected) async {
+                                if (!selected) return;
+                                final saved = await settings.setThemeMode(mode);
+                                if (!saved && context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Appearance changed for this session. Browser storage is unavailable.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'System follows your device appearance. Your choice is saved in this browser.',
+                        style: TextStyle(color: colors.description),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
             _SettingsSection(
               title: 'Result display',
               icon: Icons.visibility_outlined,
@@ -62,14 +148,14 @@ class SettingsScreen extends StatelessWidget {
                 SwitchListTile(
                   value: settings.showConfidence,
                   onChanged: settings.setShowConfidence,
-                  activeThumbColor: AppColors.primary,
-                  title: const Text('Show confidence'),
-                  subtitle: const Text(
+                  activeThumbColor: colors.isLight ? null : colors.primary,
+                  title: Text('Show confidence'),
+                  subtitle: Text(
                     'Show how confident the model is in the quality grade.',
                   ),
                 ),
-                const Divider(
-                  color: Colors.white12,
+                Divider(
+                  color: colors.separator,
                   height: 1,
                   indent: 20,
                   endIndent: 20,
@@ -77,9 +163,9 @@ class SettingsScreen extends StatelessWidget {
                 SwitchListTile(
                   value: settings.showImageQuality,
                   onChanged: settings.setShowImageQuality,
-                  activeThumbColor: AppColors.primary,
-                  title: const Text('Show image quality'),
-                  subtitle: const Text(
+                  activeThumbColor: colors.isLight ? null : colors.primary,
+                  title: Text('Show image quality'),
+                  subtitle: Text(
                     'Include the photo quality assessment in your results.',
                   ),
                 ),
@@ -93,22 +179,24 @@ class SettingsScreen extends StatelessWidget {
                 SwitchListTile(
                   value: settings.confirmBeforeDiscard,
                   onChanged: settings.setConfirmBeforeDiscard,
-                  activeThumbColor: AppColors.primary,
-                  title: const Text('Confirm before discarding results'),
-                  subtitle: const Text(
+                  activeThumbColor: colors.isLight ? null : colors.primary,
+                  title: Text('Confirm before discarding results'),
+                  subtitle: Text(
                     'Ask before discarding an unsaved result to upload another photo.',
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 18),
-            _buildAboutSection(),
+            _buildAboutSection(context),
             const SizedBox(height: 24),
             Material(
-              color: const Color(0xFF281718),
+              color: colors.isLight
+                  ? colors.errorContainer
+                  : const Color(0xFF281718),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.large),
-                side: const BorderSide(color: Color(0x88EF5757)),
+                side: BorderSide(color: Color(0x88EF5757)),
               ),
               clipBehavior: Clip.antiAlias,
               child: const Padding(
@@ -122,54 +210,50 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAboutSection() {
+  Widget _buildAboutSection(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return _SettingsSection(
       title: 'About',
       icon: Icons.info_outline,
       children: [
-        const ListTile(
-          leading: Icon(Icons.eco_outlined, color: AppColors.primary),
+        ListTile(
+          leading: Icon(Icons.eco_outlined, color: colors.primary),
           title: Text(
             'gUSo',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.heading,
               fontWeight: FontWeight.w600,
             ),
           ),
           subtitle: Text(
             'Seaweed-Guso Quality Classification Using Image Processing',
-            style: TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: colors.description),
           ),
         ),
-        const Divider(
-          color: Colors.white12,
-          height: 1,
-          indent: 20,
-          endIndent: 20,
-        ),
+        Divider(color: colors.separator, height: 1, indent: 20, endIndent: 20),
         ListTile(
-          leading: const Icon(Icons.info_outline, color: AppColors.primary),
-          title: const Text(
+          leading: Icon(Icons.info_outline, color: colors.primary),
+          title: Text(
             'Platform',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.heading,
               fontWeight: FontWeight.w600,
             ),
           ),
-          subtitle: const Text(
+          subtitle: Text(
             'Flutter Web',
-            style: TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: colors.description),
           ),
           trailing: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: AppColors.primaryDark,
+              color: colors.selection,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Text(
+            child: Text(
               'Active',
               style: TextStyle(
-                color: AppColors.primary,
+                color: colors.primary,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
               ),
@@ -286,6 +370,7 @@ class _DeleteAccountTileState extends State<_DeleteAccountTile> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return ListTile(
       enabled: !_isDeleting,
       leading: _isDeleting
@@ -294,22 +379,16 @@ class _DeleteAccountTileState extends State<_DeleteAccountTile> {
               height: 24,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : const Icon(Icons.delete_forever_outlined, color: AppColors.error),
+          : Icon(Icons.delete_forever_outlined, color: colors.error),
       title: Text(
         _isDeleting ? 'Deleting account...' : 'Delete account',
-        style: const TextStyle(
-          color: AppColors.error,
-          fontWeight: FontWeight.w600,
-        ),
+        style: TextStyle(color: colors.error, fontWeight: FontWeight.w600),
       ),
-      subtitle: const Text(
+      subtitle: Text(
         'Permanently remove your account, saved classifications, and images.',
-        style: TextStyle(color: AppColors.textSecondary),
+        style: TextStyle(color: colors.description),
       ),
-      trailing: const Icon(
-        Icons.chevron_right_rounded,
-        color: AppColors.textSecondary,
-      ),
+      trailing: Icon(Icons.chevron_right_rounded, color: colors.description),
       onTap: _isDeleting ? null : _onDeletePressed,
     );
   }
@@ -344,6 +423,7 @@ class _DeleteAccountConfirmationDialogState
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return ConfirmationDialog(
       title: 'Delete your gUSo account?',
       icon: Icons.warning_amber_rounded,
@@ -356,17 +436,14 @@ class _DeleteAccountConfirmationDialogState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'This action cannot be undone. Your account, all saved '
             'classification results, and stored photos will be '
             'permanently removed from the active database.',
-            style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+            style: TextStyle(color: colors.description, height: 1.5),
           ),
           const SizedBox(height: 20),
-          const Text(
-            'Current password',
-            style: TextStyle(color: AppColors.textPrimary),
-          ),
+          Text('Current password', style: TextStyle(color: colors.heading)),
           const SizedBox(height: 8),
           TextField(
             controller: _passwordController,
@@ -380,9 +457,9 @@ class _DeleteAccountConfirmationDialogState
             ),
           ),
           const SizedBox(height: 18),
-          const Text(
+          Text(
             'Type DELETE to confirm',
-            style: TextStyle(color: AppColors.textPrimary),
+            style: TextStyle(color: colors.heading),
           ),
           const SizedBox(height: 8),
           TextField(
@@ -413,11 +490,12 @@ class _SettingsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Material(
-      color: AppColors.surface,
+      color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.large),
-        side: const BorderSide(color: AppColors.disabled),
+        side: BorderSide(color: colors.panelBorder),
       ),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
@@ -429,13 +507,13 @@ class _SettingsSection extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(22, 20, 22, 12),
               child: Row(
                 children: [
-                  Icon(icon, size: 22, color: AppColors.primary),
+                  Icon(icon, size: 22, color: colors.primary),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: colors.heading,
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
                       ),
@@ -445,18 +523,18 @@ class _SettingsSection extends StatelessWidget {
               ),
             ),
             ListTileTheme(
-              data: const ListTileThemeData(
+              data: ListTileThemeData(
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 22,
                   vertical: 4,
                 ),
                 titleTextStyle: TextStyle(
-                  color: AppColors.textPrimary,
+                  color: colors.heading,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
                 subtitleTextStyle: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: colors.description,
                   fontSize: 14,
                   height: 1.5,
                 ),

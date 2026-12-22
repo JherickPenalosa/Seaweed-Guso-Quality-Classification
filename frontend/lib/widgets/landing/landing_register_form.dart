@@ -58,15 +58,16 @@ class _LandingRegisterFormState extends State<LandingRegisterForm> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Create your gUSo account',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: colors.heading,
                 fontSize: 26,
                 fontWeight: FontWeight.w800,
               ),
@@ -74,10 +75,10 @@ class _LandingRegisterFormState extends State<LandingRegisterForm> {
 
             const SizedBox(height: 8),
 
-            const Text(
+            Text(
               'Use your contact number to sign up. Email is optional.',
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: colors.description,
                 fontSize: 14,
                 height: 1.5,
               ),
@@ -92,7 +93,7 @@ class _LandingRegisterFormState extends State<LandingRegisterForm> {
             TextField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: colors.heading),
               decoration: const InputDecoration(
                 floatingLabelBehavior: FloatingLabelBehavior.always,
                 labelText: 'Email (optional)',
@@ -105,7 +106,7 @@ class _LandingRegisterFormState extends State<LandingRegisterForm> {
             TextField(
               controller: _contactNumberController,
               keyboardType: TextInputType.phone,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: colors.heading),
               decoration: const InputDecoration(
                 floatingLabelBehavior: FloatingLabelBehavior.always,
                 labelText: 'Contact number',
@@ -118,7 +119,7 @@ class _LandingRegisterFormState extends State<LandingRegisterForm> {
             TextField(
               controller: _passwordController,
               obscureText: _obscurePassword,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: colors.heading),
               decoration: InputDecoration(
                 floatingLabelBehavior: FloatingLabelBehavior.always,
                 labelText: 'Create password',
@@ -144,7 +145,7 @@ class _LandingRegisterFormState extends State<LandingRegisterForm> {
             TextField(
               controller: _confirmPasswordController,
               obscureText: _obscureConfirmPassword,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: colors.heading),
               onSubmitted: (_) {
                 _submitRegistration();
               },
@@ -183,17 +184,14 @@ class _LandingRegisterFormState extends State<LandingRegisterForm> {
               child: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Text(
+                  Text(
                     'Already have an account? ',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: colors.description, fontSize: 14),
                   ),
                   TextButton(
                     onPressed: widget.onLoginPressed,
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primary,
+                      foregroundColor: colors.primary,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 4,
                         vertical: 2,
@@ -221,12 +219,13 @@ class _LandingRegisterFormState extends State<LandingRegisterForm> {
   }
 
   Widget _buildNameFields(double availableWidth) {
+    final colors = Theme.of(context).colorScheme;
     final stackNames = availableWidth < 440;
 
     final firstNameField = TextField(
       controller: _firstNameController,
       textCapitalization: TextCapitalization.words,
-      style: const TextStyle(color: AppColors.textPrimary),
+      style: TextStyle(color: colors.heading),
       decoration: const InputDecoration(
         floatingLabelBehavior: FloatingLabelBehavior.always,
         labelText: 'First name',
@@ -237,7 +236,7 @@ class _LandingRegisterFormState extends State<LandingRegisterForm> {
     final lastNameField = TextField(
       controller: _lastNameController,
       textCapitalization: TextCapitalization.words,
-      style: const TextStyle(color: AppColors.textPrimary),
+      style: TextStyle(color: colors.heading),
       decoration: const InputDecoration(
         floatingLabelBehavior: FloatingLabelBehavior.always,
         labelText: 'Last name',

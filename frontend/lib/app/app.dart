@@ -22,17 +22,16 @@ class GusoApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => ClassificationProvider()),
 
-        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        ChangeNotifierProvider(
+          create: (_) => SettingsProvider()..restoreAppearance(),
+        ),
 
         ChangeNotifierProvider(create: (_) => SeaweedLanguageProvider()),
 
         ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
       ],
-      child: MaterialApp(
-        title: 'gUSo',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.darkTheme,
-        routes: {'/': (_) => const _SessionGate()},
+      child: ThemedApp(
+        home: const _SessionGate(),
         // Start with one public root, even when Chrome restores an auth URL.
         // The session gate decides whether to resume that URL or the workspace.
         onGenerateInitialRoutes: (name) => [
@@ -42,6 +41,34 @@ class GusoApp extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class ThemedApp extends StatelessWidget {
+  const ThemedApp({
+    super.key,
+    required this.home,
+    this.onGenerateInitialRoutes,
+  });
+
+  final Widget home;
+  final InitialRouteListFactory? onGenerateInitialRoutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final mode = context.select<SettingsProvider, ThemeMode>(
+      (s) => s.themeMode,
+    );
+    return MaterialApp(
+      title: 'gUSo',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: mode,
+      themeAnimationDuration: Duration.zero,
+      routes: {'/': (_) => home},
+      onGenerateInitialRoutes: onGenerateInitialRoutes,
     );
   }
 }

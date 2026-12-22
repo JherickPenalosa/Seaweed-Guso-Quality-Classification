@@ -158,28 +158,33 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: AppColors.surface,
-          title: const Text(
-            'Password updated',
-            style: TextStyle(color: AppColors.textPrimary),
-          ),
-          content: const Text(
-            'Your password was reset successfully. '
-            'Please log in with your new password.',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.black,
-              ),
-              child: const Text('RETURN TO LOGIN'),
+        builder: (dialogContext) {
+          final colors = Theme.of(dialogContext).colorScheme;
+          return AlertDialog(
+            backgroundColor: colors.surface,
+            title: Text(
+              'Password updated',
+              style: TextStyle(color: colors.heading),
             ),
-          ],
-        ),
+            content: Text(
+              'Your password was reset successfully. '
+              'Please log in with your new password.',
+              style: TextStyle(color: colors.description),
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.isLight
+                      ? colors.onPrimary
+                      : Colors.black,
+                ),
+                child: const Text('RETURN TO LOGIN'),
+              ),
+            ],
+          );
+        },
       );
       if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
       Navigator.of(context).pop(ForgotPasswordReturnAction.login);
@@ -216,6 +221,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     required IconData icon,
     required VoidCallback onPressed,
   }) {
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
@@ -224,12 +230,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           elevation: const WidgetStatePropertyAll(0),
           backgroundColor: WidgetStateProperty.resolveWith<Color>((states) {
             if (states.contains(WidgetState.disabled)) {
-              return AppColors.primaryDark;
+              return colors.isLight ? colors.description : colors.selection;
             }
-            if (states.contains(WidgetState.hovered)) return Colors.white;
-            return AppColors.primary;
+            if (states.contains(WidgetState.hovered)) {
+              return colors.isLight ? const Color(0xFF205D16) : Colors.white;
+            }
+            return colors.primary;
           }),
-          foregroundColor: const WidgetStatePropertyAll(Colors.black),
+          foregroundColor: WidgetStatePropertyAll(
+            colors.isLight ? colors.onPrimary : Colors.black,
+          ),
           padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(horizontal: 28, vertical: 16),
           ),
@@ -252,15 +262,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Widget _requestForm() {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Enter the email or contact number associated with your gUSo '
           'account. A recovery code can only be sent to its previously '
           'verified mobile number.',
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: colors.description,
             fontSize: 15,
             height: 1.6,
           ),
@@ -271,7 +282,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           enabled: !_busy,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.done,
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: colors.heading),
           onSubmitted: (_) => _requestCode(),
           decoration: _inputDecoration(
             'Email or contact number',
@@ -289,14 +300,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Widget _resetForm() {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Check the phone number verified on your account. '
           'The code expires after 5 minutes.',
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: colors.description,
             fontSize: 15,
             height: 1.6,
           ),
@@ -304,7 +316,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         const SizedBox(height: 10),
         Text(
           'Recovery requested for: $_requestedIdentifier',
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: colors.heading),
         ),
         Align(
           alignment: Alignment.centerLeft,
@@ -326,7 +338,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             LengthLimitingTextInputFormatter(6),
           ],
           maxLength: 6,
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: colors.heading),
           decoration: _inputDecoration(
             'Six-digit recovery code',
             Icons.pin_outlined,
@@ -339,7 +351,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           obscureText: !_showNewPassword,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.newPassword],
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: colors.heading),
           decoration:
               _inputDecoration(
                 'New password (8 characters minimum)',
@@ -363,7 +375,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           obscureText: !_showConfirmPassword,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.newPassword],
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: colors.heading),
           onSubmitted: (_) => _confirmReset(),
           decoration:
               _inputDecoration(
@@ -410,6 +422,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Widget _navigationLinks() {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
         const SizedBox(height: 26),
@@ -417,9 +430,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text(
+            Text(
               'Remember your password? ',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+              style: TextStyle(color: colors.description, fontSize: 14),
             ),
             TextButton(
               onPressed: _busy
@@ -433,9 +446,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text(
+            Text(
               "Don't have an account? ",
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+              style: TextStyle(color: colors.description, fontSize: 14),
             ),
             TextButton(
               onPressed: _busy
@@ -451,6 +464,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -458,8 +472,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           _stage == _RecoveryStage.requestCode
               ? 'Forgot password?'
               : 'Reset your password',
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          style: TextStyle(
+            color: colors.heading,
             fontSize: 30,
             fontWeight: FontWeight.w800,
           ),
@@ -470,15 +484,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.primaryDark,
+              color: colors.selection,
               borderRadius: BorderRadius.circular(AppRadius.medium),
             ),
             child: Text(
               _feedback!,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                height: 1.45,
-              ),
+              style: TextStyle(color: colors.heading, height: 1.45),
             ),
           ),
           const SizedBox(height: 18),
