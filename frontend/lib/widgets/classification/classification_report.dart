@@ -183,7 +183,7 @@ class _GradePanel extends StatelessWidget {
               value: (confidence / 100).clamp(0.0, 1.0).toDouble(),
               minHeight: 7,
               borderRadius: BorderRadius.circular(8),
-              color: AppColors.primary,
+              color: accent,
               backgroundColor: AppColors.disabled,
             ),
           ],
