@@ -1,3 +1,5 @@
+import '../../app/theme.dart';
+
 import 'package:flutter/material.dart';
 
 /// Action buttons for a completed classification result.
@@ -34,6 +36,7 @@ class ResultActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final canUploadNext = !isSaving && !isBusy;
     final canSave = !isSaved && !isSaving && !isBusy;
 
@@ -146,7 +149,9 @@ class ResultActions extends StatelessWidget {
                     : EdgeInsets.zero,
                 decoration: saveFailed
                     ? BoxDecoration(
-                        color: const Color(0xFF381919),
+                        color: colors.isLight
+                            ? colors.errorContainer
+                            : const Color(0xFF381919),
                         borderRadius: BorderRadius.circular(12),
                       )
                     : null,
@@ -156,7 +161,9 @@ class ResultActions extends StatelessWidget {
                     Icon(
                       statusIcon,
                       color: saveFailed
-                          ? const Color(0xFFFFB4AB)
+                          ? colors.isLight
+                                ? colors.error
+                                : const Color(0xFFFFB4AB)
                           : Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 17,
                     ),
@@ -166,7 +173,9 @@ class ResultActions extends StatelessWidget {
                         statusText,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: saveFailed
-                              ? const Color(0xFFFFB4AB)
+                              ? colors.isLight
+                                    ? colors.error
+                                    : const Color(0xFFFFB4AB)
                               : Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: saveFailed ? 15 : 13,
                           height: 1.4,

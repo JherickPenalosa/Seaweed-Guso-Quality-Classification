@@ -27,6 +27,7 @@ class CharacteristicsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final hasColor = _hasMeasurement(result.color);
     final hasTexture = _hasMeasurement(result.visualTexture);
     final hasPhotoQuality =
@@ -44,22 +45,22 @@ class CharacteristicsPanel extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.disabled),
+        border: Border.all(color: colors.panelBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.tune_outlined, color: AppColors.primary, size: 25),
+              Icon(Icons.tune_outlined, color: colors.primary, size: 25),
               SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Image characteristics',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: colors.heading,
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                   ),
@@ -68,11 +69,11 @@ class CharacteristicsPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Measurements from the uploaded photograph. These are different '
             'from the AI quality grade (Fresh, Regular, or Poor).',
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: colors.description,
               fontSize: 14,
               height: 1.5,
             ),
@@ -151,19 +152,19 @@ class CharacteristicsPanel extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: AppColors.surfaceDark,
+                color: colors.inset,
                 borderRadius: BorderRadius.circular(AppRadius.medium),
-                border: Border.all(color: AppColors.disabled),
+                border: Border.all(color: colors.panelBorder),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: AppColors.primary),
+                  Icon(Icons.info_outline, color: colors.primary),
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'No image measurements are available for this upload.',
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: colors.description,
                         fontSize: 14,
                         height: 1.4,
                       ),
@@ -179,14 +180,14 @@ class CharacteristicsPanel extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surfaceDark,
+              color: colors.inset,
               borderRadius: BorderRadius.circular(AppRadius.medium),
-              border: Border.all(color: AppColors.disabled),
+              border: Border.all(color: colors.panelBorder),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline, color: AppColors.primary, size: 20),
+                Icon(Icons.info_outline, color: colors.primary, size: 20),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -194,7 +195,7 @@ class CharacteristicsPanel extends StatelessWidget {
                     'independently verify species, freshness, surface '
                     'condition, or physical defects.',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: colors.description,
                       fontSize: 13,
                       height: 1.5,
                     ),
@@ -224,13 +225,14 @@ class _CharacteristicItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
+        color: colors.inset,
         borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: AppColors.disabled),
+        border: Border.all(color: colors.panelBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,17 +241,17 @@ class _CharacteristicItem extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.primaryDark,
+              color: colors.selection,
               borderRadius: BorderRadius.circular(AppRadius.small),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 22),
+            child: Icon(icon, color: colors.primary, size: 22),
           ),
           const SizedBox(height: 14),
 
           Text(
             title,
-            style: const TextStyle(
-              color: AppColors.textMuted,
+            style: TextStyle(
+              color: colors.muted,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
@@ -259,8 +261,8 @@ class _CharacteristicItem extends StatelessWidget {
 
           Text(
             value,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: colors.heading,
               fontSize: 16,
               fontWeight: FontWeight.w600,
               height: 1.4,
@@ -271,8 +273,8 @@ class _CharacteristicItem extends StatelessWidget {
 
           Text(
             description,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: colors.description,
               fontSize: 12,
               height: 1.5,
             ),

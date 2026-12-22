@@ -44,6 +44,7 @@ class ClassificationReport extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     if (result.isUnverified) {
       return Semantics(
         liveRegion: true,
@@ -51,32 +52,34 @@ class ClassificationReport extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: const Color(0xFF29230F),
-            border: Border.all(color: AppColors.warning.withValues(alpha: .6)),
+            color: colors.isLight
+                ? const Color(0xFFFFF6DC)
+                : const Color(0xFF29230F),
+            border: Border.all(color: colors.caution.withValues(alpha: .6)),
             borderRadius: BorderRadius.circular(AppRadius.large),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.warning_amber_rounded, color: AppColors.warning),
+              Icon(Icons.warning_amber_rounded, color: colors.caution),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Image not verified',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.warning,
+                        color: colors.caution,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'No quality grade was assigned. This image cannot be saved to History.',
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: colors.heading,
                         fontSize: 16,
                         height: 1.4,
                       ),
@@ -86,10 +89,7 @@ class ClassificationReport extends StatelessWidget {
                       result.message.trim().isEmpty
                           ? 'Upload a clear, well-lit photo of guso to try again.'
                           : result.message,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        height: 1.5,
-                      ),
+                      style: TextStyle(color: colors.description, height: 1.5),
                     ),
                   ],
                 ),
@@ -109,9 +109,9 @@ class ClassificationReport extends StatelessWidget {
           _GradePanel(result: result, showConfidence: settings.showConfidence),
         const SizedBox(height: 18),
         if (olderRecord)
-          const Text(
+          Text(
             'Detailed image measurements were not stored with this older record.',
-            style: TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: colors.description),
           )
         else
           CharacteristicsPanel(
@@ -137,30 +137,31 @@ class _GradePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final grade = result.qualityGrade!;
     final accent = switch (grade.toLowerCase()) {
-      'fresh' => AppColors.primary,
-      'regular' => AppColors.warning,
-      'poor' => const Color(0xFFFF8888),
-      _ => AppColors.textPrimary,
+      'fresh' => colors.primary,
+      'regular' => colors.caution,
+      'poor' => colors.isLight ? colors.error : const Color(0xFFFF8888),
+      _ => colors.heading,
     };
     final qualityOnly =
         result.modelName.toLowerCase() == 'mobilenet_v3_large_quality';
     final confidence =
         result.qualityConfidencePercentage ??
         (qualityOnly ? result.confidence : null);
-    const caption = TextStyle(color: AppColors.textSecondary, fontSize: 14);
+    final caption = TextStyle(color: colors.description, fontSize: 14);
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.large),
         border: Border.all(color: accent.withValues(alpha: .45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Quality grade', style: caption),
+          Text('Quality grade', style: caption),
           Text(
             grade,
             style: TextStyle(
@@ -173,8 +174,8 @@ class _GradePanel extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               'Model confidence  ${confidence.toStringAsFixed(2)}%',
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: colors.heading,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -184,7 +185,7 @@ class _GradePanel extends StatelessWidget {
               minHeight: 7,
               borderRadius: BorderRadius.circular(8),
               color: accent,
-              backgroundColor: AppColors.disabled,
+              backgroundColor: colors.panelBorder,
             ),
           ],
           if (result.species != null) ...[

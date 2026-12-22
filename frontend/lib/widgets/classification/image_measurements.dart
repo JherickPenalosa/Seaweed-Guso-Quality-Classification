@@ -19,6 +19,7 @@ class ImageMeasurements extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final colorInfo = _section('color');
     final photoInfo = showImageQuality ? _section('image_quality') : null;
     final textureInfo = _section('texture');
@@ -81,22 +82,22 @@ class ImageMeasurements extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
+        color: colors.inset,
         borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: AppColors.disabled),
+        border: Border.all(color: colors.panelBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.bar_chart_rounded, color: AppColors.primary, size: 23),
+              Icon(Icons.bar_chart_rounded, color: colors.primary, size: 23),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Image measurements',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: colors.heading,
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
                   ),
@@ -106,10 +107,10 @@ class ImageMeasurements extends StatelessWidget {
           ),
           if (shares.isNotEmpty) ...[
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Image color distribution',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: colors.heading,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
@@ -125,39 +126,32 @@ class ImageMeasurements extends StatelessWidget {
               Text(
                 '${analyzedPixelPercentage.toStringAsFixed(2)}% of photo pixels '
                 'were included in color analysis.',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: colors.description, fontSize: 12),
               ),
             ],
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Bars show the share of detected colors among analyzed '
               'colored pixels in the whole photo, including its background. '
               'They do not measure seaweed health or freshness.',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12,
-                height: 1.45,
-              ),
+              style: TextStyle(color: colors.muted, fontSize: 12, height: 1.45),
             ),
           ],
           if (measurements.isNotEmpty) ...[
             const SizedBox(height: 20),
-            const Divider(color: AppColors.disabled),
+            Divider(color: colors.panelBorder),
             const SizedBox(height: 12),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               shape: const Border(),
-              iconColor: AppColors.primary,
-              collapsedIconColor: AppColors.textSecondary,
+              iconColor: colors.primary,
+              collapsedIconColor: colors.description,
               title: Text(
                 showImageQuality
                     ? 'Photo and texture statistics'
                     : 'Texture statistics',
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: colors.heading,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -170,10 +164,10 @@ class ImageMeasurements extends StatelessWidget {
           ],
           if (validIssues.isNotEmpty) ...[
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Photo-quality checks',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: colors.heading,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -184,10 +178,7 @@ class ImageMeasurements extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
                   '• $issue',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: colors.description, fontSize: 12),
                 ),
               ),
           ],
@@ -203,7 +194,7 @@ class _ColorShareBar extends StatelessWidget {
   final String label;
   final double percentage;
 
-  Color get _barColor {
+  Color _barColor(ColorScheme colors) {
     switch (label.trim().toLowerCase()) {
       case 'green':
         return const Color(0xFF78D647);
@@ -222,12 +213,13 @@ class _ColorShareBar extends StatelessWidget {
       case 'pink':
         return const Color(0xFFE897B8);
       default:
-        return AppColors.primary;
+        return colors.primary;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -236,16 +228,13 @@ class _ColorShareBar extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: colors.description, fontSize: 13),
               ),
             ),
             Text(
               '${percentage.toStringAsFixed(2)}%',
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: colors.heading,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),
@@ -258,8 +247,8 @@ class _ColorShareBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: percentage / 100,
             minHeight: 13,
-            backgroundColor: AppColors.disabled,
-            color: _barColor,
+            backgroundColor: colors.panelBorder,
+            color: _barColor(colors),
           ),
         ),
       ],
@@ -275,27 +264,25 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       constraints: const BoxConstraints(minWidth: 165),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.small),
-        border: Border.all(color: AppColors.disabled),
+        border: Border.all(color: colors.panelBorder),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
-          ),
+          Text(title, style: TextStyle(color: colors.muted, fontSize: 11)),
           const SizedBox(height: 5),
           Text(
             value,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: colors.heading,
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),

@@ -1,3 +1,4 @@
+import 'package:frontend/app/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/models/classification_record.dart';
@@ -37,56 +38,58 @@ void main() {
         }),
       );
 
-  Widget page(SettingsProvider settings, Widget report) =>
+  Widget page(SettingsProvider settings, Widget report, {ThemeData? theme}) =>
       ChangeNotifierProvider.value(
         value: settings,
         child: MaterialApp(
+          theme: theme,
           home: Scaffold(body: SingleChildScrollView(child: report)),
         ),
       );
 
-  for (final history in [false, true]) {
-    testWidgets(
-      'Report and visibility settings in ${history ? "History" : "Classify"}',
-      (tester) async {
-        final settings = SettingsProvider();
-        final report = history
-            ? saved()
-            : ClassificationReport(
-                result: ClassificationResult.fromApiResponse({
-                  'result': snapshot,
-                }),
-              );
-        await tester.pumpWidget(page(settings, report));
-        for (final value in [
-          'Fresh',
-          '89.35%',
-          'High detail',
-          'Good',
-          '95.86%',
-          '4.14%',
-          'KAPPAPHYCUS',
-        ]) {
-          expect(find.textContaining(value), findsWidgets);
-        }
-        final stats = find.text('Photo and texture statistics');
-        await tester.ensureVisible(stats);
-        await tester.pumpAndSettle();
-        await tester.tap(stats);
-        await tester.pumpAndSettle();
-        expect(find.text('113.12'), findsOneWidget);
-        expect(find.text('32.15%'), findsOneWidget);
-        settings.setShowConfidence(false);
-        settings.setShowImageQuality(false);
-        await tester.pumpAndSettle();
-        expect(find.textContaining('89.35%'), findsNothing);
-        expect(find.text('Good'), findsNothing);
-        expect(find.text('113.12'), findsNothing);
-        expect(find.text('95.86%'), findsOneWidget);
-      },
-    );
+  for (final theme in [AppTheme.darkTheme, AppTheme.lightTheme]) {
+    for (final history in [false, true]) {
+      testWidgets(
+        '${theme.brightness} report and visibility settings in ${history ? "History" : "Classify"}',
+        (tester) async {
+          final settings = SettingsProvider();
+          final report = history
+              ? saved()
+              : ClassificationReport(
+                  result: ClassificationResult.fromApiResponse({
+                    'result': snapshot,
+                  }),
+                );
+          await tester.pumpWidget(page(settings, report, theme: theme));
+          for (final value in [
+            'Fresh',
+            '89.35%',
+            'High detail',
+            'Good',
+            '95.86%',
+            '4.14%',
+            'KAPPAPHYCUS',
+          ]) {
+            expect(find.textContaining(value), findsWidgets);
+          }
+          final stats = find.text('Photo and texture statistics');
+          await tester.ensureVisible(stats);
+          await tester.pumpAndSettle();
+          await tester.tap(stats);
+          await tester.pumpAndSettle();
+          expect(find.text('113.12'), findsOneWidget);
+          expect(find.text('32.15%'), findsOneWidget);
+          settings.setShowConfidence(false);
+          settings.setShowImageQuality(false);
+          await tester.pumpAndSettle();
+          expect(find.textContaining('89.35%'), findsNothing);
+          expect(find.text('Good'), findsNothing);
+          expect(find.text('113.12'), findsNothing);
+          expect(find.text('95.86%'), findsOneWidget);
+        },
+      );
+    }
   }
-
   testWidgets('Older records keep grade without invented measurements', (
     tester,
   ) async {
