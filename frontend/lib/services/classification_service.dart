@@ -87,6 +87,13 @@ class ClassificationService {
       );
     }
 
+    if (response.statusCode == 503) {
+      throw const ClassificationServiceException(
+        type: ClassificationFailureType.serviceUnavailable,
+        message: 'The classification service is currently unavailable.',
+      );
+    }
+
     // Handle other API errors.
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(

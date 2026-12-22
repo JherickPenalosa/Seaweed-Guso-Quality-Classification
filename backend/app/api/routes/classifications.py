@@ -1,6 +1,7 @@
 
 """Authenticated gUSo classification and explicit-save endpoints."""
 
+import logging
 from io import BytesIO
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -12,7 +13,16 @@ from app.core.auth_dependencies import get_current_user
 from app.database.database import get_db
 from app.database.models import ClassificationRecord, User
 from app.schemas.classification import ClassificationResponse
-from app.services.classification_service import classify_image
+
+# Keep authentication, saved records and other routes available if the
+# native inference runtime cannot load. Never substitute a predicted grade.
+try:
+    import torch  # noqa: F401 - check native runtime before importing the model
+except (ImportError, OSError) as exc:
+    logging.getLogger(__name__).warning("PyTorch unavailable. Classification disabled: %s", exc)
+    classify_image = None
+else:
+    from app.services.classification_service import classify_image
 
 
 router = APIRouter(
@@ -59,6 +69,12 @@ async def classify_uploaded_image(
             status_code=400,
             detail="Invalid image.",
         ) from exc
+
+    if classify_image is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Image classification is unavailable. The server could not load the AI model runtime.",
+        )
 
     # Classify image and associate it with the
     # currently authenticated user.
