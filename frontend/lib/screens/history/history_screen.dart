@@ -117,6 +117,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     List<ClassificationRecord> records,
     ClassificationRecord selectedRecord,
   ) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
         SizedBox(
@@ -128,7 +129,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
         ),
 
-        Container(width: 1, color: AppColors.disabled),
+        Container(width: 1, color: colors.panelBorder),
 
         Expanded(child: _HistoryDetails(record: selectedRecord)),
       ],
@@ -139,6 +140,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     List<ClassificationRecord> records,
     ClassificationRecord selectedRecord,
   ) {
+    final colors = Theme.of(context).colorScheme;
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -148,7 +150,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             compact: true,
           ),
 
-          Container(height: 1, color: AppColors.disabled),
+          Container(height: 1, color: colors.panelBorder),
 
           _HistoryDetails(record: selectedRecord, useInternalScroll: false),
         ],
@@ -164,19 +166,20 @@ class _HistoryLoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= _breakpoint;
 
         if (isWide) {
-          return const Row(
+          return Row(
             children: [
               SizedBox(width: 280, child: _HistoryListSkeleton()),
 
               VerticalDivider(
                 width: 1,
                 thickness: 1,
-                color: AppColors.disabled,
+                color: colors.panelBorder,
               ),
 
               Expanded(
@@ -186,12 +189,12 @@ class _HistoryLoadingView extends StatelessWidget {
           );
         }
 
-        return const SingleChildScrollView(
+        return SingleChildScrollView(
           child: Column(
             children: [
               _HistoryCompactSkeleton(),
 
-              Divider(height: 1, thickness: 1, color: AppColors.disabled),
+              Divider(height: 1, thickness: 1, color: colors.panelBorder),
 
               _HistoryDetailsSkeleton(),
             ],
@@ -207,9 +210,10 @@ class _HistoryCompactSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      color: AppColors.sidebar,
+      color: colors.isLight ? colors.inset : AppColors.sidebar,
       padding: const EdgeInsets.all(20),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,9 +246,10 @@ class _HistoryListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      color: AppColors.sidebar,
+      color: colors.isLight ? colors.inset : AppColors.sidebar,
       padding: const EdgeInsets.all(20),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,11 +282,12 @@ class _HistoryRecordSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
+        color: colors.inset,
         borderRadius: BorderRadius.circular(AppRadius.medium),
       ),
       child: const Row(
@@ -317,6 +323,7 @@ class _HistoryDetailsSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.all(28),
       child: Column(
@@ -326,9 +333,9 @@ class _HistoryDetailsSkeleton extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(AppRadius.large),
-              border: Border.all(color: AppColors.borderPrimary, width: 1.5),
+              border: Border.all(color: colors.primary, width: 1.5),
             ),
             child: const Row(
               children: [
@@ -447,13 +454,14 @@ class _RecordHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.borderPrimary, width: 1.5),
+        border: Border.all(color: colors.primary, width: 1.5),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -462,14 +470,10 @@ class _RecordHeader extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppColors.primaryDark,
+              color: colors.selection,
               borderRadius: BorderRadius.circular(AppRadius.medium),
             ),
-            child: const Icon(
-              Icons.history,
-              color: AppColors.primary,
-              size: 26,
-            ),
+            child: Icon(Icons.history, color: colors.primary, size: 26),
           ),
 
           const SizedBox(width: 16),
@@ -478,10 +482,10 @@ class _RecordHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Saved classification',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: colors.heading,
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                   ),
@@ -491,10 +495,7 @@ class _RecordHeader extends StatelessWidget {
 
                 Text(
                   '${record.displayDate} · ${record.displayTitle}',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: colors.description, fontSize: 14),
                 ),
 
                 const SizedBox(height: 4),
@@ -503,10 +504,7 @@ class _RecordHeader extends StatelessWidget {
                   record.fileName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: colors.muted, fontSize: 13),
                 ),
               ],
             ),
@@ -519,7 +517,7 @@ class _RecordHeader extends StatelessWidget {
             onPressed: () {
               _confirmDelete(context, record);
             },
-            icon: const Icon(Icons.delete_outline, color: AppColors.error),
+            icon: Icon(Icons.delete_outline, color: colors.error),
           ),
         ],
       ),
@@ -564,6 +562,7 @@ class _ImagePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final imageHeight = constraints.maxWidth < 600 ? 300.0 : 420.0;
@@ -572,9 +571,14 @@ class _ImagePreview extends StatelessWidget {
           width: double.infinity,
           height: imageHeight,
           decoration: BoxDecoration(
-            color: AppColors.surfaceDark,
+            color: colors.inset,
             borderRadius: BorderRadius.circular(AppRadius.large),
-            border: Border.all(color: AppColors.borderLight, width: 2),
+            border: Border.all(
+              color: colors.isLight
+                  ? colors.outlineVariant
+                  : AppColors.borderLight,
+              width: 2,
+            ),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.large - 2),
@@ -630,6 +634,7 @@ class _SavedRecordsBrowserState extends State<_SavedRecordsBrowser> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final summaries = widget.summaries;
     if (summaries.isEmpty) return const _EmptyHistoryView();
 
@@ -663,7 +668,7 @@ class _SavedRecordsBrowserState extends State<_SavedRecordsBrowser> {
           return Row(
             children: [
               SizedBox(width: 280, child: list),
-              Container(width: 1, color: AppColors.disabled),
+              Container(width: 1, color: colors.panelBorder),
               Expanded(child: details),
             ],
           );
@@ -673,7 +678,7 @@ class _SavedRecordsBrowserState extends State<_SavedRecordsBrowser> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               list,
-              Container(height: 1, color: AppColors.disabled),
+              Container(height: 1, color: colors.panelBorder),
               details,
             ],
           ),
@@ -732,6 +737,7 @@ class _RecordList<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final tiles = ListView.separated(
       primary: false,
       scrollDirection: compact ? Axis.horizontal : Axis.vertical,
@@ -743,9 +749,7 @@ class _RecordList<T> extends StatelessWidget {
         final selected = record.id == selectedId;
         final shape = RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.medium),
-          side: BorderSide(
-            color: selected ? AppColors.primary : Colors.white12,
-          ),
+          side: BorderSide(color: selected ? colors.primary : colors.separator),
         );
         return SizedBox(
           width: compact ? 230 : null,
@@ -753,11 +757,11 @@ class _RecordList<T> extends StatelessWidget {
             selected: selected,
             button: true,
             child: Material(
-              color: selected ? AppColors.primaryDark : AppColors.surfaceDark,
+              color: selected ? colors.selection : colors.inset,
               shape: shape,
               child: InkWell(
                 customBorder: shape,
-                hoverColor: const Color(0x187BDF50),
+                hoverColor: colors.primary.withValues(alpha: .095),
                 onTap: () => onTap(records[index]),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -773,8 +777,8 @@ class _RecordList<T> extends StatelessWidget {
                                 : Icons.image_outlined,
                             size: 19,
                             color: selected
-                                ? AppColors.primary
-                                : AppColors.textSecondary,
+                                ? colors.primary
+                                : colors.description,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -782,8 +786,8 @@ class _RecordList<T> extends StatelessWidget {
                               record.grade,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
+                              style: TextStyle(
+                                color: colors.heading,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -791,8 +795,8 @@ class _RecordList<T> extends StatelessWidget {
                           ),
                           Text(
                             '#${record.id}',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
+                            style: TextStyle(
+                              color: colors.description,
                               fontSize: 12,
                             ),
                           ),
@@ -805,18 +809,15 @@ class _RecordList<T> extends StatelessWidget {
                           record.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 13,
-                          ),
+                          style: TextStyle(color: colors.heading, fontSize: 13),
                         ),
                       ),
                       Text(
                         record.date,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(
+                          color: colors.description,
                           fontSize: 12,
                         ),
                       ),
@@ -830,7 +831,7 @@ class _RecordList<T> extends StatelessWidget {
       },
     );
     return ColoredBox(
-      color: AppColors.surfaceDark.withValues(alpha: .8),
+      color: colors.inset.withValues(alpha: .8),
       child: Column(
         mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
         children: [
@@ -838,21 +839,21 @@ class _RecordList<T> extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 20, 18, 4),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Saved records',
                     style: TextStyle(
                       fontSize: 19,
-                      color: AppColors.textPrimary,
+                      color: colors.heading,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
                 Text(
                   '${records.length}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
-                    color: AppColors.primary,
+                    color: colors.primary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -886,6 +887,7 @@ class _SavedRecordDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final provider = context.watch<ClassificationProvider>();
     final deleting = provider.isDeletingClassification(summary.id);
     final body = Padding(
@@ -903,8 +905,8 @@ class _SavedRecordDetails extends StatelessWidget {
                   children: [
                     Text(
                       'Saved classification #${summary.id}',
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: colors.heading,
                         fontWeight: FontWeight.bold,
                         fontSize: 22,
                       ),
@@ -912,7 +914,7 @@ class _SavedRecordDetails extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       'Classified ${summary.displayDate}',
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: colors.description),
                     ),
                   ],
                 ),
@@ -925,7 +927,7 @@ class _SavedRecordDetails extends StatelessWidget {
                           .read<ClassificationProvider>()
                           .loadSavedHistory(),
                 icon: const Icon(Icons.refresh),
-                color: AppColors.primary,
+                color: colors.primary,
               ),
               IconButton(
                 tooltip: 'Delete saved classification',
@@ -937,7 +939,7 @@ class _SavedRecordDetails extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.delete_outline),
-                color: AppColors.error,
+                color: colors.error,
               ),
             ],
           ),
@@ -945,18 +947,18 @@ class _SavedRecordDetails extends StatelessWidget {
           if (summary.hasImage)
             _SavedOriginalImage(classificationId: summary.id)
           else
-            const Row(
+            Row(
               children: [
                 Icon(
                   Icons.hide_image_outlined,
-                  color: AppColors.textSecondary,
+                  color: colors.description,
                   size: 20,
                 ),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'No stored image is available.',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: colors.description),
                   ),
                 ),
               ],
@@ -1001,6 +1003,7 @@ class _SavedOriginalImageState extends State<_SavedOriginalImage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return FutureBuilder<Uint8List>(
       future: _imageFuture,
       builder: (context, snapshot) {
@@ -1017,7 +1020,10 @@ class _SavedOriginalImageState extends State<_SavedOriginalImage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Unable to load the saved image.'),
+                  Text(
+                    'Unable to load the saved image.',
+                    style: TextStyle(color: colors.description),
+                  ),
                   const SizedBox(height: 10),
                   OutlinedButton(
                     onPressed: () => setState(_load),
@@ -1032,9 +1038,13 @@ class _SavedOriginalImageState extends State<_SavedOriginalImage> {
           width: double.infinity,
           height: 370,
           decoration: BoxDecoration(
-            color: AppColors.surfaceDark,
+            color: colors.inset,
             borderRadius: BorderRadius.circular(AppRadius.large),
-            border: Border.all(color: AppColors.borderLight),
+            border: Border.all(
+              color: colors.isLight
+                  ? colors.outlineVariant
+                  : AppColors.borderLight,
+            ),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.large),
