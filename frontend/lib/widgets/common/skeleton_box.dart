@@ -30,19 +30,12 @@ class _SkeletonBoxState extends State<SkeletonBox>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat(
-        reverse: true,
-      );
+    )..repeat(reverse: true);
 
     _opacityAnimation = Tween<double>(
       begin: 0.35,
       end: 0.75,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeInOut,
-      ),
-    );
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -53,16 +46,15 @@ class _SkeletonBoxState extends State<SkeletonBox>
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return FadeTransition(
       opacity: _opacityAnimation,
       child: Container(
         width: widget.width,
         height: widget.height,
         decoration: BoxDecoration(
-          color: AppColors.borderLight,
-          borderRadius: BorderRadius.circular(
-            widget.borderRadius,
-          ),
+          color: colors.isLight ? colors.outlineVariant : AppColors.borderLight,
+          borderRadius: BorderRadius.circular(widget.borderRadius),
         ),
       ),
     );

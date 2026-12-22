@@ -7,15 +7,16 @@ class GusoLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
       label: 'gUSo',
       child: RichText(
-        text: const TextSpan(
+        text: TextSpan(
           children: [
             TextSpan(
               text: 'g',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: colors.heading,
                 fontSize: 38,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -2,
@@ -24,7 +25,7 @@ class GusoLogo extends StatelessWidget {
             TextSpan(
               text: 'US',
               style: TextStyle(
-                color: AppColors.primary,
+                color: colors.primary,
                 fontSize: 38,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -2,
@@ -33,7 +34,7 @@ class GusoLogo extends StatelessWidget {
             TextSpan(
               text: 'o',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: colors.heading,
                 fontSize: 38,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -2,

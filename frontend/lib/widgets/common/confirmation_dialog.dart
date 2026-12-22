@@ -22,9 +22,12 @@ class ConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = destructive ? const Color(0xFFFF9696) : AppColors.primary;
+    final colors = Theme.of(context).colorScheme;
+    final accent = destructive
+        ? (colors.isLight ? colors.error : const Color(0xFFFF9696))
+        : colors.primary;
     return AlertDialog(
-      backgroundColor: AppColors.surfaceDark,
+      backgroundColor: colors.isLight ? colors.surface : AppColors.surfaceDark,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(
@@ -39,8 +42,8 @@ class ConfirmationDialog extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: colors.heading,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
@@ -48,8 +51,8 @@ class ConfirmationDialog extends StatelessWidget {
           ),
         ],
       ),
-      contentTextStyle: const TextStyle(
-        color: AppColors.textSecondary,
+      contentTextStyle: TextStyle(
+        color: colors.description,
         fontSize: 15,
         height: 1.5,
       ),
@@ -57,19 +60,21 @@ class ConfirmationDialog extends StatelessWidget {
       actionsOverflowButtonSpacing: 8,
       actions: [
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+          style: TextButton.styleFrom(foregroundColor: colors.description),
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
         FilledButton(
           onPressed: onConfirm,
           style: FilledButton.styleFrom(
-            foregroundColor: destructive ? Colors.white : AppColors.background,
+            foregroundColor: destructive || colors.isLight
+                ? Colors.white
+                : AppColors.background,
             backgroundColor: destructive
                 ? const Color(0xFFAC3039)
-                : AppColors.primary,
-            disabledForegroundColor: AppColors.textSecondary,
-            disabledBackgroundColor: Colors.white12,
+                : colors.primary,
+            disabledForegroundColor: colors.description,
+            disabledBackgroundColor: colors.separator,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),

@@ -14,19 +14,14 @@ class OfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
+        color: colors.inset,
         borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(
-          color: AppColors.warning,
-          width: 1.2,
-        ),
+        border: Border.all(color: colors.caution, width: 1.2),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -36,12 +31,12 @@ class OfflineBanner extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildMessage(),
+                _buildMessage(context),
                 if (onRetry != null) ...[
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
-                    child: _buildRetryButton(),
+                    child: _buildRetryButton(context),
                   ),
                 ],
               ],
@@ -50,12 +45,10 @@ class OfflineBanner extends StatelessWidget {
 
           return Row(
             children: [
-              Expanded(
-                child: _buildMessage(),
-              ),
+              Expanded(child: _buildMessage(context)),
               if (onRetry != null) ...[
                 const SizedBox(width: 16),
-                _buildRetryButton(),
+                _buildRetryButton(context),
               ],
             ],
           );
@@ -64,24 +57,21 @@ class OfflineBanner extends StatelessWidget {
     );
   }
 
-  Widget _buildMessage() {
+  Widget _buildMessage(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
-          Icons.wifi_off_rounded,
-          color: AppColors.warning,
-          size: 22,
-        ),
+        Icon(Icons.wifi_off_rounded, color: colors.caution, size: 22),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'You are offline',
                 style: TextStyle(
-                  color: AppColors.textPrimary,
+                  color: colors.heading,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
@@ -89,8 +79,8 @@ class OfflineBanner extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 message,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
+                style: TextStyle(
+                  color: colors.description,
                   fontSize: 13,
                   height: 1.4,
                 ),
@@ -102,23 +92,16 @@ class OfflineBanner extends StatelessWidget {
     );
   }
 
-  Widget _buildRetryButton() {
+  Widget _buildRetryButton(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return OutlinedButton.icon(
       onPressed: onRetry,
-      icon: const Icon(
-        Icons.refresh_rounded,
-        size: 18,
-      ),
+      icon: const Icon(Icons.refresh_rounded, size: 18),
       label: const Text('Retry'),
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.warning,
-        side: const BorderSide(
-          color: AppColors.warning,
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 12,
-        ),
+        foregroundColor: colors.caution,
+        side: BorderSide(color: colors.caution),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
     );
   }

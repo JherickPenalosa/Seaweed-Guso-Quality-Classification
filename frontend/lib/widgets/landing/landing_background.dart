@@ -9,12 +9,14 @@ class LandingBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF061A06), Color(0xFF0B300B), Color(0xFF051505)],
-          stops: [0.0, 0.52, 1.0],
+          colors: Theme.of(context).brightness == Brightness.light
+              ? Theme.of(context).colorScheme.mintBackground
+              : const [Color(0xFF061A06), Color(0xFF0B300B), Color(0xFF051505)],
+          stops: const [0.0, 0.52, 1.0],
         ),
       ),
       child: Stack(
@@ -34,6 +36,9 @@ class _HeroBackgroundDecoration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).brightness == Brightness.light
+        ? Theme.of(context).colorScheme.primary
+        : AppColors.primary;
     return Stack(
       children: [
         Positioned(
@@ -44,7 +49,7 @@ class _HeroBackgroundDecoration extends StatelessWidget {
             height: 560,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.primary.withValues(alpha: 0.035),
+              color: accent.withValues(alpha: 0.035),
             ),
           ),
         ),
@@ -56,7 +61,7 @@ class _HeroBackgroundDecoration extends StatelessWidget {
             height: 700,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.primary.withValues(alpha: 0.045),
+              color: accent.withValues(alpha: 0.045),
             ),
           ),
         ),
@@ -68,7 +73,7 @@ class _HeroBackgroundDecoration extends StatelessWidget {
             child: Icon(
               Icons.eco_rounded,
               size: 240,
-              color: AppColors.primary.withValues(alpha: 0.028),
+              color: accent.withValues(alpha: 0.028),
             ),
           ),
         ),
@@ -80,7 +85,7 @@ class _HeroBackgroundDecoration extends StatelessWidget {
             child: Icon(
               Icons.eco_rounded,
               size: 270,
-              color: AppColors.primary.withValues(alpha: 0.022),
+              color: accent.withValues(alpha: 0.022),
             ),
           ),
         ),
@@ -94,9 +99,7 @@ class _HeroBackgroundDecoration extends StatelessWidget {
               height: 160,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.045),
-                ),
+                border: Border.all(color: accent.withValues(alpha: 0.045)),
               ),
             ),
           ),
