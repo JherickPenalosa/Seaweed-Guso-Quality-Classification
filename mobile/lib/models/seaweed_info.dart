@@ -9,6 +9,18 @@ class SeaweedInfo {
   final String filipinoDescription;
   final String bisayaDescription;
 
+  final String englishIdentification;
+  final String filipinoIdentification;
+  final String bisayaIdentification;
+
+  final String englishHabitat;
+  final String filipinoHabitat;
+  final String bisayaHabitat;
+
+  final String englishUses;
+  final String filipinoUses;
+  final String bisayaUses;
+
   final String imagePath;
 
   const SeaweedInfo({
@@ -20,6 +32,15 @@ class SeaweedInfo {
     required this.englishDescription,
     required this.filipinoDescription,
     required this.bisayaDescription,
+    required this.englishIdentification,
+    required this.filipinoIdentification,
+    required this.bisayaIdentification,
+    required this.englishHabitat,
+    required this.filipinoHabitat,
+    required this.bisayaHabitat,
+    required this.englishUses,
+    required this.filipinoUses,
+    required this.bisayaUses,
     required this.imagePath,
   });
 
@@ -51,10 +72,25 @@ class SeaweedInfo {
     }
   }
 
-  bool matchesSearch(
-    String query,
-    String language,
-  ) {
+  String getIdentification(String language) => switch (language) {
+    'Filipino' => filipinoIdentification,
+    'Bisaya' => bisayaIdentification,
+    _ => englishIdentification,
+  };
+
+  String getHabitat(String language) => switch (language) {
+    'Filipino' => filipinoHabitat,
+    'Bisaya' => bisayaHabitat,
+    _ => englishHabitat,
+  };
+
+  String getUses(String language) => switch (language) {
+    'Filipino' => filipinoUses,
+    'Bisaya' => bisayaUses,
+    _ => englishUses,
+  };
+
+  bool matchesSearch(String query, String language) {
     final normalizedQuery = query.trim().toLowerCase();
 
     if (normalizedQuery.isEmpty) {

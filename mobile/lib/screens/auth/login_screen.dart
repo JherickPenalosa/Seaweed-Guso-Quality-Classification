@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../services/mobile_auth_service.dart';
+import 'auth_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
+  final void Function(String email, String password)? onVerifyEmail;
   final VoidCallback onLoginSuccess;
   final VoidCallback onRegister;
   final VoidCallback onForgotPassword;
@@ -12,6 +14,7 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     required this.onLoginSuccess,
+    this.onVerifyEmail,
     required this.onRegister,
     required this.onForgotPassword,
     required this.onBack,
@@ -34,6 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isSubmitting = false;
 
   String? _loginError;
+  bool _needsVerification = false;
 
   @override
   void dispose() {
@@ -49,6 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() {
       _loginError = null;
+      _needsVerification = false;
     });
 
     if (!_formKey.currentState!.validate()) {
@@ -76,7 +81,11 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       setState(() {
-        _loginError = error.message;
+        _needsVerification = error.statusCode == 403;
+        _loginError =
+            _needsVerification && !_identifierController.text.contains('@')
+            ? 'Log in with your registered email and gUSo password to finish email verification.'
+            : error.message;
       });
     } catch (_) {
       if (!mounted) return;
@@ -94,162 +103,21 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.fromARGB(255, 2, 76, 2),
-              Color(0xFF0B2D0D),
-              Color(0xFF001000),
-            ],
-            stops: [0.0, 0.48, 1.0],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              _buildTopBar(),
+  Widget build(BuildContext context) => AuthFormPage(
+    title: 'Welcome back',
+    subtitle: 'Log in to your gUSo account.',
+    onBack: _isSubmitting ? () {} : widget.onBack,
+    child: _buildLoginForm(context),
+  );
 
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.xl,
-                  ),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildBranding(context),
-
-                      const SizedBox(height: AppSpacing.xl),
-
-                      _buildLoginCard(context),
-
-                      const SizedBox(height: AppSpacing.lg),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.lg,
-        0,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: _isSubmitting ? null : widget.onBack,
-            icon: const Icon(
-              Icons.arrow_back_ios_new,
-              color: AppColors.textPrimary,
-            ),
-            tooltip: 'Back',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBranding(BuildContext context) {
-    return Column(
-      children: [
-        RichText(
-          textAlign: TextAlign.center,
-          text: TextSpan(
-            style: Theme.of(context).textTheme.displaySmall
-                ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 1.5),
-            children: const [
-              TextSpan(
-                text: 'g',
-                style: TextStyle(color: AppColors.textPrimary),
-              ),
-              TextSpan(
-                text: 'US',
-                style: TextStyle(color: AppColors.primary),
-              ),
-              TextSpan(
-                text: 'o',
-                style: TextStyle(color: AppColors.textPrimary),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: AppSpacing.sm),
-
-        Text(
-          'Welcome Back',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-
-        const SizedBox(height: 6),
-
-        Text(
-          'Login to continue using gUSo.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: AppColors.textSecondary),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLoginCard(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Form(
-        key: _formKey,
+  Widget _buildLoginForm(BuildContext context) {
+    return Form(
+      key: _formKey,
+      child: AutofillGroup(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'Login',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-
-            const SizedBox(height: AppSpacing.sm),
-
-            Text(
-              'Enter your account details below.',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.textSecondary),
-            ),
-
-            const SizedBox(height: AppSpacing.lg),
-
+            const AuthFieldLabel('Email or contact number'),
             TextFormField(
               controller: _identifierController,
               onChanged: (_) {
@@ -268,8 +136,8 @@ class _LoginScreenState extends State<LoginScreen> {
               enabled: !_isSubmitting,
               style: const TextStyle(color: AppColors.textPrimary),
               decoration: const InputDecoration(
-                labelText: 'Email or Contact Number',
-                hintText: 'Enter email or contact number',
+                errorMaxLines: 3,
+
                 prefixIcon: Icon(Icons.person_outline),
               ),
               validator: (value) {
@@ -283,6 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
             const SizedBox(height: AppSpacing.md),
 
+            const AuthFieldLabel('Password'),
             TextFormField(
               controller: _passwordController,
               onChanged: (_) {
@@ -301,10 +170,11 @@ class _LoginScreenState extends State<LoginScreen> {
               },
               style: const TextStyle(color: AppColors.textPrimary),
               decoration: InputDecoration(
-                labelText: 'Password',
-                hintText: 'Enter your password',
+                errorMaxLines: 3,
+
                 prefixIcon: const Icon(Icons.lock_outline),
                 suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                   onPressed: () {
                     setState(() {
                       _obscurePassword = !_obscurePassword;
@@ -330,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _isSubmitting ? null : widget.onForgotPassword,
-                child: const Text('Forgot Password?'),
+                child: const Text('Forgot password?'),
               ),
             ),
 
@@ -343,48 +213,78 @@ class _LoginScreenState extends State<LoginScreen> {
                   borderRadius: BorderRadius.circular(AppRadius.medium),
                   border: Border.all(color: AppColors.error),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      color: AppColors.error,
-                      size: 20,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        _loginError!,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: AppColors.error, height: 1.4),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        color: AppColors.error,
+                        size: 20,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          _loginError!,
+                          textAlign: TextAlign.start,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Color(0xFFFFB4AB),
+                                fontSize: 14,
+                                height: 1.4,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
+              if (_needsVerification &&
+                  widget.onVerifyEmail != null &&
+                  _identifierController.text.contains('@'))
+                TextButton(
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => widget.onVerifyEmail!(
+                          _identifierController.text.trim().toLowerCase(),
+                          _passwordController.text,
+                        ),
+                  child: const Text('Send verification code'),
+                ),
               const SizedBox(height: AppSpacing.md),
             ],
 
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(0, 52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.medium),
+                  ),
+                ),
                 onPressed: _isSubmitting ? null : _login,
                 icon: _isSubmitting
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.primary,
+                        ),
                       )
                     : const Icon(Icons.login_outlined),
-                label: Text(_isSubmitting ? 'Logging in...' : 'Login'),
+                label: Text(_isSubmitting ? 'Logging in...' : 'Log in'),
               ),
             ),
 
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.sm),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   'Don\'t have an account?',
@@ -393,7 +293,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 TextButton(
                   onPressed: _isSubmitting ? null : widget.onRegister,
-                  child: const Text('Register'),
+                  child: const Text('Create account'),
                 ),
               ],
             ),

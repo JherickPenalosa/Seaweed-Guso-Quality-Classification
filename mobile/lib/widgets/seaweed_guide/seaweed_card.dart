@@ -17,137 +17,101 @@ class SeaweedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizedName = seaweed.getName(language);
-
     return Material(
-      color: Colors.transparent,
+      color: AppColors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        side: const BorderSide(color: AppColors.borderLight),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.large),
-            border: Border.all(
-              color: AppColors.borderLight,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildImage(),
-              _buildContent(
-                context,
-                localizedName,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildImage() {
-    return ClipRRect(
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(AppRadius.large),
-        topRight: Radius.circular(AppRadius.large),
-      ),
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Image.asset(
-          seaweed.imagePath,
-          width: double.infinity,
-          fit: BoxFit.cover,
-          errorBuilder: (
-            context,
-            error,
-            stackTrace,
-          ) {
-            return Container(
-              color: AppColors.surfaceDark,
-              child: const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.image_not_supported_outlined,
-                      color: AppColors.textMuted,
-                      size: 38,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GuidePhoto(seaweed: seaweed),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    seaweed.getName(language),
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
                     ),
-                    SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Image unavailable',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                      ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    seaweed.scientificName,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontStyle: FontStyle.italic,
+                      color: AppColors.primary,
                     ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildContent(
-    BuildContext context,
-    String localizedName,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  localizedName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    seaweed.getDescription(language),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      height: 1.45,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'View details',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  seaweed.scientificName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      SizedBox(width: 6),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 18,
                         color: AppColors.primary,
-                        fontStyle: FontStyle.italic,
                       ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  seaweed.getDescription(language),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
-                        height: 1.45,
-                      ),
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: Icon(
-              Icons.chevron_right,
-              color: AppColors.textMuted,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+class GuidePhoto extends StatelessWidget {
+  const GuidePhoto({
+    super.key,
+    required this.seaweed,
+    this.aspectRatio = 16 / 9,
+  });
+  final SeaweedInfo seaweed;
+  final double aspectRatio;
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: aspectRatio,
+    child: Image.asset(
+      seaweed.imagePath,
+      fit: BoxFit.cover,
+      semanticLabel: seaweed.scientificName,
+      errorBuilder: (_, _, _) => const ColoredBox(
+        color: AppColors.surfaceDark,
+        child: Center(child: Text('Image unavailable')),
+      ),
+    ),
+  );
 }

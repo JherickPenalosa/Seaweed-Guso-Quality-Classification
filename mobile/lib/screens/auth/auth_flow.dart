@@ -9,6 +9,8 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/layout/main_layout.dart';
 
+import '../../app/theme.dart';
+import 'auth_widgets.dart';
 import 'forgot_password_screen.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
@@ -24,6 +26,7 @@ class AuthFlow extends StatefulWidget {
 }
 
 class _AuthFlowState extends State<AuthFlow> {
+  ({String email, String password})? _pending;
   AuthPage _currentPage = AuthPage.welcome;
 
   void _goToWelcome() {
@@ -34,6 +37,7 @@ class _AuthFlowState extends State<AuthFlow> {
 
   void _goToLogin() {
     setState(() {
+      _pending = null;
       _currentPage = AuthPage.login;
     });
   }
@@ -50,8 +54,9 @@ class _AuthFlowState extends State<AuthFlow> {
     });
   }
 
-  void _goToVerifyEmail() {
+  void _goToVerifyEmail(String email, String password) {
     setState(() {
+      _pending = (email: email, password: password);
       _currentPage = AuthPage.verifyEmail;
     });
   }
@@ -76,6 +81,7 @@ class _AuthFlowState extends State<AuthFlow> {
       case AuthPage.login:
         return LoginScreen(
           onLoginSuccess: _loginSuccess,
+          onVerifyEmail: _goToVerifyEmail,
           onRegister: _goToRegister,
           onForgotPassword: _goToForgotPassword,
           onBack: _goToWelcome,
@@ -88,11 +94,23 @@ class _AuthFlowState extends State<AuthFlow> {
         );
 
       case AuthPage.forgotPassword:
-        return ForgotPasswordScreen(onBackToLogin: _goToLogin);
+        return ForgotPasswordScreen(
+          onBackToLogin: _goToLogin,
+          onRegister: _goToRegister,
+        );
 
       case AuthPage.verifyEmail:
         return _RegistrationEmailOtpScreen(
-          onVerified: _goToLogin,
+          email: _pending!.email,
+          password: _pending!.password,
+          onVerified: () {
+            _goToLogin();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Email verified. You can now log in.'),
+              ),
+            );
+          },
           onBackToLogin: _goToLogin,
         );
     }
@@ -107,10 +125,14 @@ class _OtpRequestException implements Exception {
 
 class _RegistrationEmailOtpScreen extends StatefulWidget {
   const _RegistrationEmailOtpScreen({
+    required this.email,
+    required this.password,
     required this.onVerified,
     required this.onBackToLogin,
   });
 
+  final String email;
+  final String password;
   final VoidCallback onVerified;
   final VoidCallback onBackToLogin;
 
@@ -126,15 +148,20 @@ class _RegistrationEmailOtpScreenState
     defaultValue: 'http://127.0.0.1:8000',
   );
 
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sendCode();
+    });
+  }
+
   final _codeController = TextEditingController();
 
   Timer? _cooldownTimer;
 
   bool _isSubmitting = false;
   bool _codeRequested = false;
-  bool _hidePassword = true;
 
   int _cooldown = 0;
   String? _message;
@@ -143,8 +170,7 @@ class _RegistrationEmailOtpScreenState
   @override
   void dispose() {
     _cooldownTimer?.cancel();
-    _emailController.dispose();
-    _passwordController.dispose();
+
     _codeController.dispose();
     super.dispose();
   }
@@ -234,9 +260,9 @@ class _RegistrationEmailOtpScreenState
 
     FocusScope.of(context).unfocus();
 
-    final email = _emailController.text.trim().toLowerCase();
+    final email = widget.email;
 
-    final password = _passwordController.text;
+    final password = widget.password;
 
     if (!_isValidEmail(email)) {
       _showFeedback('Enter your registered email address.', error: true);
@@ -262,16 +288,13 @@ class _RegistrationEmailOtpScreenState
       if (!mounted) return;
 
       setState(() {
+        _codeController.clear();
         _codeRequested = true;
       });
 
       _startCooldown();
 
-      _showFeedback(
-        'Verification code requested. '
-        'Check your email inbox and Spam folder.',
-        error: false,
-      );
+      _showFeedback('Check your inbox and spam folder.', error: false);
     } on _OtpRequestException catch (error) {
       _showFeedback(error.message, error: true);
     } on TimeoutException {
@@ -309,8 +332,8 @@ class _RegistrationEmailOtpScreenState
 
     try {
       final response = await _post('/auth/otp/email/verify', {
-        'email': _emailController.text.trim().toLowerCase(),
-        'password': _passwordController.text,
+        'email': widget.email,
+        'password': widget.password,
         'code': code,
       });
 
@@ -343,258 +366,112 @@ class _RegistrationEmailOtpScreenState
     }
   }
 
-  InputDecoration _fieldDecoration(String label, IconData icon) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: Color(0xFFBFCCB7)),
-      prefixIcon: Icon(icon, color: const Color(0xFF83E44D)),
-      filled: true,
-      fillColor: const Color(0xFF061604),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF53664C)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF83E44D), width: 1.5),
-      ),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-    );
-  }
-
-  Widget _primaryButton(String label, VoidCallback? action) {
-    return SizedBox(
-      height: 50,
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: _isSubmitting ? null : action,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF83E44D),
-          foregroundColor: const Color(0xFF061604),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        child: _isSubmitting
-            ? const SizedBox(
-                height: 22,
-                width: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Color(0xFF061604),
-                ),
-              )
-            : Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF001000),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      tooltip: 'Back to Login',
-                      onPressed: _isSubmitting ? null : widget.onBackToLogin,
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  const Text(
-                    'gUSo',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Color(0xFF83E44D),
-                      fontSize: 42,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  const Text(
-                    'Verify Your Account',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  const Text(
-                    'Enter the email address and password '
-                    'you used during registration to request '
-                    'your verification code.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFFBFCCB7), height: 1.5),
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  Container(
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0C2108),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFF52664B)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TextField(
-                          controller: _emailController,
-                          enabled: !_isSubmitting && !_codeRequested,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          autofillHints: const [AutofillHints.email],
-                          style: const TextStyle(color: Colors.white),
-                          decoration: _fieldDecoration(
-                            'Registered email address',
-                            Icons.email_outlined,
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        TextField(
-                          controller: _passwordController,
-                          enabled: !_isSubmitting && !_codeRequested,
-                          obscureText: _hidePassword,
-                          textInputAction: TextInputAction.done,
-                          style: const TextStyle(color: Colors.white),
-                          decoration:
-                              _fieldDecoration(
-                                'Account password',
-                                Icons.lock_outline,
-                              ).copyWith(
-                                suffixIcon: IconButton(
-                                  tooltip: _hidePassword
-                                      ? 'Show password'
-                                      : 'Hide password',
-                                  icon: Icon(
-                                    _hidePassword
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined,
-                                    color: Colors.white70,
-                                  ),
-                                  onPressed: () {
-                                    setState(() {
-                                      _hidePassword = !_hidePassword;
-                                    });
-                                  },
-                                ),
-                              ),
-                        ),
-
-                        const SizedBox(height: 22),
-
-                        if (!_codeRequested)
-                          _primaryButton('SEND EMAIL OTP', _sendCode),
-
-                        if (_codeRequested) ...[
-                          const Text(
-                            'Six-digit email verification code',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-
-                          const SizedBox(height: 10),
-
-                          TextField(
-                            controller: _codeController,
-                            enabled: !_isSubmitting,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.done,
-                            maxLength: 6,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            autofillHints: const [AutofillHints.oneTimeCode],
-                            style: const TextStyle(
-                              color: Colors.white,
-                              letterSpacing: 4,
-                            ),
-                            decoration: _fieldDecoration(
-                              'Email OTP code',
-                              Icons.password_outlined,
-                            ).copyWith(counterText: ''),
-                            onSubmitted: (_) {
-                              _verifyCode();
-                            },
-                          ),
-
-                          const SizedBox(height: 18),
-
-                          _primaryButton('VERIFY EMAIL', _verifyCode),
-
-                          const SizedBox(height: 12),
-
-                          TextButton(
-                            onPressed: _isSubmitting || _cooldown > 0
-                                ? null
-                                : _sendCode,
-                            child: Text(
-                              _cooldown > 0
-                                  ? 'Resend in ${_cooldown}s'
-                                  : 'Resend Email OTP',
-                            ),
-                          ),
-                        ],
-
-                        if (_message != null) ...[
-                          const SizedBox(height: 16),
-
-                          Text(
-                            _message!,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: _isError
-                                  ? const Color(0xFFFF7B7B)
-                                  : const Color(0xFF83E44D),
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
-
-                        const SizedBox(height: 14),
-
-                        TextButton(
-                          onPressed: _isSubmitting
-                              ? null
-                              : widget.onBackToLogin,
-                          child: const Text('Back to Login'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+    final parts = widget.email.split('@');
+    final destination = '${parts.first.substring(0, 1)}***@${parts.last}';
+    final busy = _isSubmitting;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !busy) widget.onBackToLogin();
+      },
+      child: AuthFormPage(
+        title: 'Verify your email',
+        subtitle: _codeRequested
+            ? 'Enter the six-digit code sent to $destination.'
+            : 'Verification email for $destination',
+        onBack: busy ? () {} : widget.onBackToLogin,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(
+              Icons.mark_email_unread_outlined,
+              color: AppColors.primary,
+              size: 42,
             ),
-          ),
+            const SizedBox(height: 20),
+            if (_codeRequested) ...[
+              const AuthFieldLabel('Verification code'),
+              TextField(
+                controller: _codeController,
+                autofocus: true,
+                enabled: !busy,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 6,
+                ),
+                decoration: const InputDecoration(hintText: '------'),
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ],
+                onSubmitted: (_) => _verifyCode(),
+                onChanged: (_) {
+                  if (_isError) setState(() => _message = null);
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (_message != null)
+              Semantics(
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    _message!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: _isError
+                          ? const Color(0xFFFFB4AB)
+                          : AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(0, 52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.medium),
+                ),
+              ),
+              onPressed: busy
+                  ? null
+                  : (_codeRequested ? _verifyCode : _sendCode),
+              child: busy
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(
+                        semanticsLabel: 'Processing request',
+                        strokeWidth: 2,
+                        color: AppColors.primary,
+                      ),
+                    )
+                  : Text(_codeRequested ? 'Verify account' : 'Send code'),
+            ),
+            if (_codeRequested)
+              TextButton(
+                onPressed: busy || _cooldown > 0 ? null : _sendCode,
+                style: TextButton.styleFrom(
+                  disabledForegroundColor: AppColors.textSecondary,
+                ),
+                child: Text(
+                  _cooldown > 0 ? 'Resend in ${_cooldown}s' : 'Resend code',
+                ),
+              ),
+            TextButton(
+              onPressed: busy ? null : widget.onBackToLogin,
+              child: const Text('Back to login'),
+            ),
+          ],
         ),
       ),
     );

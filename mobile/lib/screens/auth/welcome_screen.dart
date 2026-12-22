@@ -1,195 +1,114 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../widgets/guso_background.dart';
+import 'auth_widgets.dart';
 
 class WelcomeScreen extends StatelessWidget {
-  final VoidCallback onLogin;
-  final VoidCallback onRegister;
-
   const WelcomeScreen({
     super.key,
     required this.onLogin,
     required this.onRegister,
   });
+  final VoidCallback onLogin;
+  final VoidCallback onRegister;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.fromARGB(255, 2, 76, 2),
-              Color(0xFF0B2D0D),
-              Color(0xFF001000),
-            ],
-            stops: [
-              0.0,
-              0.48,
-              1.0,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              children: [
-                Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
+      body: GusoBackground(
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final compact = bounds.maxHeight < 650;
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: bounds.maxHeight),
+                child: Center(
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const AuthWordmark(size: 44),
+                        SizedBox(height: compact ? 16 : 28),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.extraLarge,
+                          ),
+                          child: Image.asset(
+                            'assets/images/seaweeds/kappaphycus.png',
+                            height: (bounds.maxHeight * .28).clamp(
+                              120.0,
+                              260.0,
+                            ),
+                            fit: BoxFit.cover,
+                            semanticLabel: 'Fresh guso seaweed',
+                          ),
                         ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            RichText(
-                              textAlign: TextAlign.center,
-                              text: TextSpan(
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .displayMedium
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 1.5,
-                                    ),
-                                children: const [
-                                  TextSpan(
-                                    text: 'g',
-                                    style: TextStyle(
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: 'US',
-                                    style: TextStyle(
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: 'o',
-                                    style: TextStyle(
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ],
+                        SizedBox(height: compact ? 20 : 32),
+                        Text(
+                          'Know your guso.\nCheck its quality.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: compact ? 28 : 34,
+                            height: 1.12,
+                            letterSpacing: -.8,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Take or upload a photo to check the quality of your guso and save your results.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            height: 1.45,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        SizedBox(height: compact ? 24 : 36),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 52),
+                            foregroundColor: AppColors.background,
+                            backgroundColor: AppColors.primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.medium,
                               ),
                             ),
-
-                            const SizedBox(height: AppSpacing.sm),
-
-                            Text(
-                              'Seaweed Quality Classification',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-
-                            const SizedBox(height: AppSpacing.lg),
-
-                            Text(
-                              'Identify, classify, and learn more about seaweed quality '
-                              'through a simple mobile experience.',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: AppColors.textSecondary,
-                                    height: 1.5,
-                                  ),
-                            ),
-                          ],
+                          ),
+                          onPressed: onLogin,
+                          icon: const Icon(Icons.login_rounded),
+                          label: const Text('Log in'),
                         ),
-                      ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 52),
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: AppColors.textMuted),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.medium,
+                              ),
+                            ),
+                          ),
+                          onPressed: onRegister,
+                          icon: const Icon(Icons.person_add_alt_1_rounded),
+                          label: const Text('Create account'),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-
-                _buildActions(context),
-
-                const SizedBox(
-                  height: AppSpacing.md,
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
-      ),
-    );
-  }
-
-  Widget _buildActions(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(
-        AppSpacing.lg,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark.withValues(
-          alpha: 0.90,
-        ),
-        borderRadius: BorderRadius.circular(
-          AppRadius.large,
-        ),
-        border: Border.all(
-          color: AppColors.borderLight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ElevatedButton.icon(
-            onPressed: onLogin,
-            icon: const Icon(
-              Icons.login_outlined,
-            ),
-            label: const Text(
-              'Login',
-            ),
-          ),
-
-          const SizedBox(
-            height: AppSpacing.md,
-          ),
-
-          OutlinedButton.icon(
-            onPressed: onRegister,
-            icon: const Icon(
-              Icons.person_add_alt_1_outlined,
-            ),
-            label: const Text(
-              'Create Account',
-            ),
-          ),
-
-          const SizedBox(
-            height: AppSpacing.md,
-          ),
-
-          Text(
-            'Classify • Learn • Explore',
-            textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(
-                  color: AppColors.textMuted,
-                  letterSpacing: 0.4,
-                ),
-          ),
-        ],
       ),
     );
   }

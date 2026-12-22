@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../../app/theme.dart';
+import 'auth_widgets.dart';
 
 class RegisterScreen extends StatefulWidget {
-  final VoidCallback onRegistrationSuccess;
+  final void Function(String email, String password) onRegistrationSuccess;
   final VoidCallback onBack;
 
   const RegisterScreen({
@@ -215,9 +216,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (!mounted) return;
 
-    // auth_flow.dart opens the email OTP verification
-    // screen through this existing callback.
-    widget.onRegistrationSuccess();
+    widget.onRegistrationSuccess(email, password);
   }
 
   Future<void> _showSuccessDialog() {
@@ -228,6 +227,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return PopScope(
           canPop: false,
           child: AlertDialog(
+            scrollable: true,
             backgroundColor: AppColors.surface,
             icon: const Icon(
               Icons.mark_email_unread_outlined,
@@ -235,7 +235,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               size: 46,
             ),
             title: const Text(
-              'Account Created',
+              'Account created',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.textPrimary,
@@ -243,11 +243,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
             content: const Text(
-              'Your account has been saved successfully.\n\n'
-              'Email verification is required before you '
-              'can log in.\n\n'
-              'Continue to the next screen to request '
-              'your six-digit verification code.',
+              'Verify your email before logging in. We will send you a six-digit code.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textSecondary, height: 1.5),
             ),
@@ -257,7 +253,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onPressed: () {
                   Navigator.of(dialogContext).pop();
                 },
-                child: const Text('Continue to Email Verification'),
+                child: const Text('Send code'),
               ),
             ],
           ),
@@ -267,146 +263,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.fromARGB(255, 2, 76, 2),
-              Color(0xFF0B2D0D),
-              Color(0xFF001000),
-            ],
-            stops: [0.0, 0.48, 1.0],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              _buildTopBar(),
-              Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                    AppSpacing.xl,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildBranding(context),
-                      const SizedBox(height: AppSpacing.lg),
-                      _buildRegisterCard(context),
-                      const SizedBox(height: AppSpacing.lg),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AuthFormPage(
+    title: 'Create your account',
+    subtitle: 'We will send a verification code to your email.',
+    onBack: _isSubmitting ? () {} : widget.onBack,
+    child: _buildRegisterForm(context),
+  );
 
-  Widget _buildTopBar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.lg,
-        0,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: _isSubmitting ? null : widget.onBack,
-            icon: const Icon(
-              Icons.arrow_back_ios_new,
-              color: AppColors.textPrimary,
-            ),
-            tooltip: 'Back',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBranding(BuildContext context) {
-    return Column(
-      children: [
-        RichText(
-          textAlign: TextAlign.center,
-          text: TextSpan(
-            style: Theme.of(context).textTheme.displaySmall
-                ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 1.5),
-            children: const [
-              TextSpan(
-                text: 'g',
-                style: TextStyle(color: AppColors.textPrimary),
-              ),
-              TextSpan(
-                text: 'US',
-                style: TextStyle(color: AppColors.primary),
-              ),
-              TextSpan(
-                text: 'o',
-                style: TextStyle(color: AppColors.textPrimary),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'Create an Account',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Fill in your information to get started.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: AppColors.textSecondary),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRegisterCard(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.borderLight),
-      ),
+  Widget _buildRegisterForm(BuildContext context) {
+    return AutofillGroup(
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Register',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-
-            const SizedBox(height: AppSpacing.md),
-
+            const AuthFieldLabel('First name'),
             TextFormField(
               controller: _firstNameController,
               textInputAction: TextInputAction.next,
@@ -414,8 +285,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               textCapitalization: TextCapitalization.words,
               style: const TextStyle(color: AppColors.textPrimary),
               decoration: const InputDecoration(
-                labelText: 'First Name',
-                hintText: 'Enter first name',
+                errorMaxLines: 4,
                 prefixIcon: Icon(Icons.person_outline),
               ),
               validator: (value) {
@@ -429,6 +299,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
             const SizedBox(height: AppSpacing.md),
 
+            const AuthFieldLabel('Last name'),
             TextFormField(
               controller: _lastNameController,
               textInputAction: TextInputAction.next,
@@ -436,8 +307,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               textCapitalization: TextCapitalization.words,
               style: const TextStyle(color: AppColors.textPrimary),
               decoration: const InputDecoration(
-                labelText: 'Last Name',
-                hintText: 'Enter last name',
+                errorMaxLines: 4,
                 prefixIcon: Icon(Icons.badge_outlined),
               ),
               validator: (value) {
@@ -451,6 +321,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
             const SizedBox(height: AppSpacing.md),
 
+            const AuthFieldLabel('Email'),
             TextFormField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
@@ -460,8 +331,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               enableSuggestions: false,
               style: const TextStyle(color: AppColors.textPrimary),
               decoration: const InputDecoration(
-                labelText: 'Email',
-                hintText: 'Enter email address',
+                errorMaxLines: 4,
                 prefixIcon: Icon(Icons.email_outlined),
               ),
               validator: (value) {
@@ -484,6 +354,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
             const SizedBox(height: AppSpacing.md),
 
+            const AuthFieldLabel('Contact number'),
             TextFormField(
               controller: _contactController,
               keyboardType: TextInputType.phone,
@@ -491,8 +362,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               enabled: !_isSubmitting,
               style: const TextStyle(color: AppColors.textPrimary),
               decoration: const InputDecoration(
-                labelText: 'Contact Number',
-                hintText: 'Enter contact number',
+                errorMaxLines: 4,
+                helperText: '10 or 11 digits',
                 prefixIcon: Icon(Icons.phone_outlined),
               ),
               validator: (value) {
@@ -519,6 +390,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
             const SizedBox(height: AppSpacing.md),
 
+            const AuthFieldLabel('Create password'),
             TextFormField(
               controller: _passwordController,
               obscureText: _obscurePassword,
@@ -526,10 +398,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               enabled: !_isSubmitting,
               style: const TextStyle(color: AppColors.textPrimary),
               decoration: InputDecoration(
-                labelText: 'Password',
-                hintText: 'Create a password',
+                errorMaxLines: 4,
+                helperText: '8 to 128 characters',
                 prefixIcon: const Icon(Icons.lock_outline),
                 suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                   onPressed: _isSubmitting
                       ? null
                       : () {
@@ -564,6 +437,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
             const SizedBox(height: AppSpacing.md),
 
+            const AuthFieldLabel('Confirm password'),
             TextFormField(
               controller: _confirmPasswordController,
               obscureText: _obscureConfirmPassword,
@@ -574,10 +448,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
               },
               style: const TextStyle(color: AppColors.textPrimary),
               decoration: InputDecoration(
-                labelText: 'Confirm Password',
-                hintText: 'Re-enter your password',
+                errorMaxLines: 4,
                 prefixIcon: const Icon(Icons.lock_reset_outlined),
                 suffixIcon: IconButton(
+                  tooltip: _obscureConfirmPassword
+                      ? 'Show password confirmation'
+                      : 'Hide password confirmation',
                   onPressed: _isSubmitting
                       ? null
                       : () {
@@ -611,24 +487,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(0, 52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.medium),
+                  ),
+                ),
                 onPressed: _isSubmitting ? null : _register,
                 icon: _isSubmitting
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.primary,
+                        ),
                       )
                     : const Icon(Icons.person_add_alt_1_outlined),
                 label: Text(
-                  _isSubmitting ? 'Creating Account...' : 'Create Account',
+                  _isSubmitting ? 'Creating account...' : 'Create account',
                 ),
               ),
             ),
 
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.sm),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   'Already have an account?',
@@ -637,7 +523,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 TextButton(
                   onPressed: _isSubmitting ? null : widget.onBack,
-                  child: const Text('Login'),
+                  child: const Text('Log in'),
                 ),
               ],
             ),

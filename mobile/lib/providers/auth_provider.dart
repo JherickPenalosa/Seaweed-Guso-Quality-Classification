@@ -25,9 +25,7 @@ class AuthProvider extends ChangeNotifier {
   /// Backend profile integration will replace this later.
   MockAuthAccount? get currentAccount => null;
 
-  /// Temporary fallback until the authenticated user profile
-  /// is connected to FastAPI.
-  String get firstName => 'User';
+  String get firstName => MobileAuthService.firstName ?? '';
 
   /// Perform real authentication through FastAPI.
   ///

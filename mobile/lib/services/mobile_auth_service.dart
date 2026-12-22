@@ -33,6 +33,8 @@ class MobileAuthService {
   static const Duration _timeout = Duration(seconds: 30);
 
   static String? _accessToken;
+  static String? _firstName;
+  static String? get firstName => _firstName;
 
   static String? get accessToken => _accessToken;
 
@@ -163,12 +165,18 @@ class MobileAuthService {
       );
     }
 
+    final user = result['user'];
+    final name = user is Map ? user['full_name'] : null;
+    if (name is String && name.trim().isNotEmpty) {
+      _firstName = name.trim().split(RegExp(r'\s+')).first;
+    }
     _accessToken = token;
   }
 
   /// Clear the temporary authentication session.
   void logout() {
     _accessToken = null;
+    _firstName = null;
   }
 
   /// POST /auth/password-reset/request

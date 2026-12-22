@@ -7,7 +7,9 @@ import '../../app/theme.dart';
 import '../../models/classification_record.dart';
 import '../../providers/classification_provider.dart';
 import '../../providers/settings_provider.dart';
-import '../../widgets/common/empty_state.dart';
+import '../../widgets/classification_report.dart';
+import '../../widgets/guso_background.dart';
+import 'history_date.dart';
 import 'history_detail_screen.dart';
 
 class HistoryScreen extends StatelessWidget {
@@ -15,228 +17,289 @@ class HistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final classificationProvider = context.watch<ClassificationProvider>();
-    final settingsProvider = context.watch<SettingsProvider>();
-
-    final records = classificationProvider.records;
-
+    final history = context.watch<ClassificationProvider>();
+    final settings = context.watch<SettingsProvider>();
+    final records = history.records;
+    final count = records.length;
+    final busy = history.isLoadingHistory || history.isDeletingHistory;
+    final error = history.historyError;
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.md,
-              ),
-              child: _buildHeader(
-                context,
-                recordCount: records.length,
-                hasRecords: records.isNotEmpty,
-              ),
-            ),
-            Expanded(
-              child: records.isEmpty
-                  ? _buildEmptyHistory(context)
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        AppSpacing.sm,
-                        AppSpacing.lg,
-                        AppSpacing.xl,
+      body: GusoBackground(
+        child: RefreshIndicator(
+          onRefresh: history.loadSavedHistory,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(
+                                  Icons.history_rounded,
+                                  color: AppColors.primary,
+                                  size: 28,
+                                ),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'History',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -.6,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              count == 0
+                                  ? 'Saved classifications'
+                                  : '$count saved classification${count == 1 ? '' : 's'}',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      itemCount: records.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppSpacing.md),
-                      itemBuilder: (context, index) {
-                        final record = records[index];
-
-                        return _buildHistoryCard(
-                          context,
-                          record,
-                          showConfidence: settingsProvider.showConfidence,
-                          showImageQuality: settingsProvider.showImageQuality,
-                        );
-                      },
+                      IconButton(
+                        tooltip: 'Refresh history',
+                        onPressed: busy ? null : history.loadSavedHistory,
+                        icon: const Icon(
+                          Icons.refresh_rounded,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      if (records.isNotEmpty)
+                        PopupMenuButton<String>(
+                          enabled: !busy,
+                          tooltip: 'History options',
+                          color: AppColors.surface,
+                          onSelected: (value) {
+                            if (value == 'clear') {
+                              _showClearHistoryDialog(context);
+                            }
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'clear',
+                              child: Text(
+                                'Clear history',
+                                style: TextStyle(color: Color(0xFFFFA49A)),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (history.isLoadingHistory && records.isNotEmpty)
+                const SliverToBoxAdapter(
+                  child: LinearProgressIndicator(
+                    semanticsLabel: 'Refreshing history',
+                  ),
+                ),
+              if (error != null && !busy)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.error_outline,
+                            color: AppColors.warning,
+                            size: 32,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            error,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                          TextButton(
+                            onPressed: history.loadSavedHistory,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
                     ),
-            ),
-          ],
+                  ),
+                ),
+              if (records.isEmpty && (error == null || busy))
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: busy
+                          ? const CircularProgressIndicator(
+                              semanticsLabel: 'Loading history',
+                            )
+                          : const Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircleAvatar(
+                                  radius: 30,
+                                  backgroundColor: AppColors.primaryDark,
+                                  child: Icon(
+                                    Icons.history_rounded,
+                                    size: 32,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                                SizedBox(height: 16),
+                                Text(
+                                  'No saved results yet',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(height: 8),
+                                Text(
+                                  'After classifying a photo, tap Save result to see it here.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    height: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                sliver: SliverList.builder(
+                  itemCount: count,
+                  itemBuilder: (context, index) =>
+                      _recordCard(context, records[index], settings),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildHeader(
-    BuildContext context, {
-    required int recordCount,
-    required bool hasRecords,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: AppColors.primaryDark,
-            borderRadius: BorderRadius.circular(AppRadius.medium),
-            border: Border.all(color: AppColors.primary),
-          ),
-          child: const Icon(
-            Icons.history_outlined,
-            color: AppColors.primary,
-            size: 25,
-          ),
+  Widget _recordCard(
+    BuildContext context,
+    ClassificationRecord record,
+    SettingsProvider settings,
+  ) {
+    final result = record.result;
+    final grade = result.qualityGrade;
+    final details = [
+      if (settings.showConfidence && result.hasConfidence)
+        '${record.formattedConfidence} confidence',
+      if (settings.showImageQuality && result.hasImageQuality)
+        'Photo quality: ${result.imageQuality}',
+    ];
+    return Padding(
+      key: ValueKey(record.id),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: AppColors.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: AppColors.borderLight),
+          borderRadius: BorderRadius.circular(AppRadius.large),
         ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'History',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
+        child: InkWell(
+          onTap: () {
+            context.read<ClassificationProvider>().selectRecord(record);
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => HistoryDetailScreen(record: record),
               ),
-              const SizedBox(height: 4),
-              Text(
-                recordCount == 0
-                    ? 'Your saved classifications will appear here.'
-                    : '$recordCount saved classification${recordCount == 1 ? '' : 's'}',
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: AppColors.textSecondary, height: 1.4),
-              ),
-            ],
-          ),
-        ),
-        if (hasRecords)
-          PopupMenuButton<String>(
-            color: AppColors.surface,
-            tooltip: 'History options',
-            icon: const Icon(Icons.more_vert, color: AppColors.textSecondary),
-            onSelected: (value) {
-              if (value == 'clear') {
-                _showClearHistoryDialog(context);
-              }
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem<String>(
-                value: 'clear',
-                child: Row(
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Icon(
-                      Icons.delete_sweep_outlined,
-                      color: AppColors.error,
+                    _buildThumbnail(record),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            grade ?? 'Grade unavailable',
+                            style: TextStyle(
+                              color: ClassificationReport.gradeColor(grade),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                            ),
+                          ),
+                          if (record.species != 'Unknown' &&
+                              record.species != 'Species not verified')
+                            Text(
+                              record.species,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: Colors.white,
+                              ),
+                            ),
+                          const SizedBox(height: 4),
+                          Text(
+                            historyDate(context, record.createdAt),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right,
+                      color: AppColors.textSecondary,
                       size: 20,
                     ),
-                    SizedBox(width: AppSpacing.sm),
-                    Text(
-                      'Clear History',
-                      style: TextStyle(color: AppColors.error),
-                    ),
                   ],
                 ),
-              ),
-            ],
-          ),
-      ],
-    );
-  }
-
-  Widget _buildHistoryCard(
-    BuildContext context,
-    ClassificationRecord record, {
-    required bool showConfidence,
-    required bool showImageQuality,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        onTap: () {
-          context.read<ClassificationProvider>().selectRecord(record);
-
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => HistoryDetailScreen(record: record),
-            ),
-          );
-        },
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.large),
-            border: Border.all(color: AppColors.borderLight),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildThumbnail(record),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            record.species,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                if (details.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 6,
+                    children: [
+                      for (final detail in details)
+                        Text(
+                          detail,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 13,
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: AppColors.textSecondary,
-                          size: 22,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _buildSavedDate(context, record.createdAt),
-                    if (showConfidence) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      _buildInfoChip(
-                        context,
-                        icon: Icons.analytics_outlined,
-                        label: record.formattedConfidence,
-                      ),
                     ],
-                    if (showImageQuality && record.result.hasImageQuality) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      _buildInfoChip(
-                        context,
-                        icon: Icons.image_outlined,
-                        label: record.result.imageQuality!,
-                      ),
-                    ],
-                    if (record.result.hasQualityGrade) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      _buildInfoChip(
-                        context,
-                        icon: Icons.workspace_premium_outlined,
-                        label: record.result.qualityGrade!,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -247,8 +310,8 @@ class HistoryScreen extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.medium),
       child: SizedBox(
-        width: 88,
-        height: 88,
+        width: 76,
+        height: 76,
         child: Image.file(
           File(record.imagePath),
           fit: BoxFit.cover,
@@ -264,75 +327,6 @@ class HistoryScreen extends StatelessWidget {
               ),
             );
           },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSavedDate(BuildContext context, DateTime date) {
-    return Row(
-      children: [
-        const Icon(
-          Icons.schedule_outlined,
-          color: AppColors.textMuted,
-          size: 15,
-        ),
-        const SizedBox(width: 5),
-        Expanded(
-          child: Text(
-            _formatDate(date),
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: AppColors.textMuted),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildInfoChip(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 6,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: AppColors.primary),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyHistory(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: EmptyState(
-          icon: Icons.history_outlined,
-          title: 'No saved classifications',
-          message:
-              'Classify a seaweed image and save the result to view it here.',
         ),
       ),
     );
@@ -357,6 +351,7 @@ class HistoryScreen extends StatelessWidget {
             return PopScope(
               canPop: !isWorking,
               child: AlertDialog(
+                scrollable: true,
                 backgroundColor: AppColors.surface,
                 title: const Text(
                   'Clear history?',
@@ -433,7 +428,7 @@ class HistoryScreen extends StatelessWidget {
                             });
                           },
                     child: const Text(
-                      'Delete All',
+                      'Delete all',
                       style: TextStyle(color: AppColors.error),
                     ),
                   ),
@@ -450,40 +445,5 @@ class HistoryScreen extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Saved classification history deleted.')),
     );
-  }
-
-  String _formatDate(DateTime date) {
-    final hour = date.hour == 0
-        ? 12
-        : date.hour > 12
-        ? date.hour - 12
-        : date.hour;
-
-    final minute = date.minute.toString().padLeft(2, '0');
-
-    final period = date.hour >= 12 ? 'PM' : 'AM';
-
-    return '${_monthName(date.month)} '
-        '${date.day}, ${date.year} • '
-        '$hour:$minute $period';
-  }
-
-  String _monthName(int month) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-
-    return months[month - 1];
   }
 }

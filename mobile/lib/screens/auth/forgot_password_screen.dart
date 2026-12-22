@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:flutter/services.dart';
+
 import '../../app/theme.dart';
+import 'auth_widgets.dart';
 import '../../services/mobile_auth_service.dart';
 
 enum ForgotPasswordReturnAction { login, register }
@@ -13,12 +16,14 @@ class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({
     super.key,
     this.onBackToLogin,
+    this.onRegister,
     this.onRecoverySubmitted,
   });
 
   // Retained for compatibility with the existing Landing page.
   // The old simulated recovery callback is no longer invoked.
   final VoidCallback? onBackToLogin;
+  final VoidCallback? onRegister;
 
   final void Function(String identifier)? onRecoverySubmitted;
 
@@ -43,7 +48,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _hideConfirmPassword = true;
 
   String? _errorMessage;
-  String? _noticeMessage;
 
   int _resendSeconds = 0;
   Timer? _resendTimer;
@@ -100,6 +104,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   void _returnToRegister() {
     if (_isSubmitting) return;
 
+    if (widget.onRegister != null) {
+      widget.onRegister!();
+      return;
+    }
     Navigator.of(context).pop(ForgotPasswordReturnAction.register);
   }
 
@@ -120,7 +128,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
-      _noticeMessage = null;
     });
 
     try {
@@ -130,10 +137,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
       setState(() {
         _step = _RecoveryStep.reset;
-        _noticeMessage =
-            'If this account has a verified recovery method, '
-            'a code will be sent. Check your verified '
-            'email or phone.';
+        if (resend) _codeController.clear();
       });
 
       _startResendCooldown();
@@ -172,7 +176,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
-      _noticeMessage = null;
     });
 
     try {
@@ -221,209 +224,131 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.fromARGB(255, 2, 76, 2),
-              Color(0xFF0B2D0D),
-              Color(0xFF001000),
-            ],
-            stops: [0.0, 0.48, 1.0],
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Column(
-                  children: [
-                    _buildTopBar(),
-
-                    const SizedBox(height: 16),
-
-                    _buildBrand(),
-
-                    const SizedBox(height: 28),
-
-                    _buildRecoveryCard(),
-
-                    const SizedBox(height: 24),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+    final request = _step == _RecoveryStep.request;
+    final success = _step == _RecoveryStep.success;
+    final channel = _identifierController.text.contains('@')
+        ? 'email'
+        : 'phone';
+    final (title, subtitle, action) = switch (_step) {
+      _RecoveryStep.request => (
+        'Forgot password?',
+        'Enter your verified email or contact number to receive a six-digit code.',
+        'Send recovery code',
       ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: IconButton(
-        tooltip: 'Back to Login',
-        onPressed: _isSubmitting ? null : _returnToLogin,
-        icon: const Icon(
-          Icons.arrow_back_ios_new,
-          color: AppColors.textPrimary,
-        ),
+      _RecoveryStep.reset => (
+        'Choose a new password',
+        'If this $channel is verified, check your $channel for a six-digit code.',
+        'Reset password',
       ),
-    );
-  }
-
-  Widget _buildBrand() {
-    return Column(
-      children: [
-        RichText(
-          textAlign: TextAlign.center,
-          text: const TextSpan(
-            style: TextStyle(
-              fontSize: 43,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1,
-            ),
+      _RecoveryStep.success => (
+        'Password reset',
+        'Your password has been updated. Log in with your new password.',
+        'Back to login',
+      ),
+    };
+    return PopScope(
+      canPop: widget.onBackToLogin == null && !_isSubmitting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.onBackToLogin != null) _returnToLogin();
+      },
+      child: AuthFormPage(
+        title: title,
+        subtitle: subtitle,
+        onBack: _returnToLogin,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextSpan(
-                text: 'g',
-                style: TextStyle(color: AppColors.textPrimary),
-              ),
-              TextSpan(
-                text: 'US',
-                style: TextStyle(color: AppColors.primary),
-              ),
-              TextSpan(
-                text: 'o',
-                style: TextStyle(color: AppColors.textPrimary),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        Text(
-          _step == _RecoveryStep.success
-              ? 'Password Updated'
-              : _step == _RecoveryStep.reset
-              ? 'Reset Your Password'
-              : 'Forgot Password?',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 27,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-
-        const SizedBox(height: 10),
-
-        Text(
-          _step == _RecoveryStep.success
-              ? 'Your password has been changed successfully.'
-              : _step == _RecoveryStep.reset
-              ? 'Enter your recovery code and create a new password.'
-              : 'Enter your email or contact number to recover your account.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 14,
-            height: 1.5,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRecoveryCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-        border: Border.all(color: AppColors.borderPrimary, width: 1.5),
-      ),
-      child: _step == _RecoveryStep.success
-          ? _buildSuccessContent()
-          : Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildCardIcon(),
-
-                  const SizedBox(height: 20),
-
-                  Text(
-                    _step == _RecoveryStep.request
-                        ? 'Account Recovery'
-                        : 'Verify Recovery Code',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
+              if (success)
+                const Icon(
+                  Icons.check_circle_outline,
+                  size: 56,
+                  color: AppColors.primary,
+                )
+              else if (request)
+                _buildRequestFields()
+              else
+                AutofillGroup(child: _buildResetFields()),
+              if (_errorMessage != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(
+                        color: Color(0xFFFFB4AB),
+                        height: 1.4,
+                      ),
                     ),
                   ),
-
-                  const SizedBox(height: 22),
-
-                  if (_step == _RecoveryStep.request)
-                    _buildRequestFields()
-                  else
-                    _buildResetFields(),
-
-                  if (_noticeMessage != null) ...[
-                    const SizedBox(height: 16),
-                    _buildFeedback(_noticeMessage!, isError: false),
-                  ],
-
-                  if (_errorMessage != null) ...[
-                    const SizedBox(height: 16),
-                    _buildFeedback(_errorMessage!, isError: true),
-                  ],
-
-                  const SizedBox(height: 24),
-
-                  _buildPrimaryButton(),
-
-                  if (_step == _RecoveryStep.reset) _buildResendSection(),
-
-                  const SizedBox(height: 22),
-
-                  _buildFooterLinks(),
-                ],
+                ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(0, 52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.medium),
+                  ),
+                ),
+                onPressed: _isSubmitting
+                    ? null
+                    : switch (_step) {
+                        _RecoveryStep.request => () => _requestRecovery(),
+                        _RecoveryStep.reset => _resetPassword,
+                        _RecoveryStep.success => _returnToLogin,
+                      },
+                child: _isSubmitting
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          semanticsLabel: 'Processing request',
+                          strokeWidth: 2,
+                          color: AppColors.primary,
+                        ),
+                      )
+                    : Text(action, textAlign: TextAlign.center),
               ),
-            ),
-    );
-  }
-
-  Widget _buildCardIcon() {
-    return Center(
-      child: Container(
-        width: 58,
-        height: 58,
-        decoration: BoxDecoration(
-          color: AppColors.primaryDark,
-          borderRadius: BorderRadius.circular(AppRadius.large),
-        ),
-        child: Icon(
-          _step == _RecoveryStep.request
-              ? Icons.mark_email_unread_outlined
-              : Icons.lock_reset_rounded,
-          color: AppColors.primary,
-          size: 30,
+              if (_step == _RecoveryStep.reset)
+                TextButton(
+                  onPressed: _isSubmitting || _resendSeconds > 0
+                      ? null
+                      : () => _requestRecovery(resend: true),
+                  style: TextButton.styleFrom(
+                    disabledForegroundColor: AppColors.textSecondary,
+                  ),
+                  child: Text(
+                    _resendSeconds > 0
+                        ? 'Resend in ${_resendSeconds}s'
+                        : 'Resend code',
+                  ),
+                ),
+              if (!success)
+                TextButton(
+                  onPressed: _isSubmitting ? null : _returnToLogin,
+                  child: const Text('Back to login'),
+                ),
+              if (request)
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text(
+                      "Don't have an account?",
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _isSubmitting ? null : _returnToRegister,
+                      child: const Text('Create account'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -433,15 +358,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Email or Contact Number',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-
-        const SizedBox(height: 9),
+        const AuthFieldLabel('Email or contact number'),
 
         TextFormField(
           controller: _identifierController,
@@ -450,7 +367,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           textInputAction: TextInputAction.done,
           style: const TextStyle(color: AppColors.textPrimary),
           decoration: const InputDecoration(
-            hintText: 'Enter email or contact number',
+            errorMaxLines: 3,
             prefixIcon: Icon(Icons.person_search_outlined),
           ),
           validator: (value) {
@@ -471,15 +388,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Recovery code',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-
-        const SizedBox(height: 9),
+        const AuthFieldLabel('Recovery code'),
 
         TextFormField(
           controller: _codeController,
@@ -487,17 +396,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           keyboardType: TextInputType.number,
           textInputAction: TextInputAction.next,
           maxLength: 6,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          textAlign: TextAlign.center,
           autofillHints: const [AutofillHints.oneTimeCode],
           style: const TextStyle(
             color: AppColors.textPrimary,
             letterSpacing: 5,
             fontWeight: FontWeight.bold,
           ),
-          decoration: const InputDecoration(
-            hintText: '000000',
-            prefixIcon: Icon(Icons.pin_outlined),
-            counterText: '',
-          ),
+          decoration: const InputDecoration(errorMaxLines: 3, counterText: ''),
           validator: (value) {
             if (!RegExp(r'^\d{6}$').hasMatch(value?.trim() ?? '')) {
               return 'Enter a valid six-digit code.';
@@ -508,15 +415,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
         const SizedBox(height: 16),
 
-        const Text(
-          'New password',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-
-        const SizedBox(height: 9),
+        const AuthFieldLabel('New password'),
 
         TextFormField(
           controller: _newPasswordController,
@@ -526,7 +425,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           autofillHints: const [AutofillHints.newPassword],
           style: const TextStyle(color: AppColors.textPrimary),
           decoration: InputDecoration(
-            hintText: 'Enter new password',
+            errorMaxLines: 3,
+            helperText: '8 to 128 characters',
             prefixIcon: const Icon(Icons.lock_outline),
             suffixIcon: IconButton(
               tooltip: _hideNewPassword ? 'Show password' : 'Hide password',
@@ -552,15 +452,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
         const SizedBox(height: 16),
 
-        const Text(
-          'Confirm new password',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-
-        const SizedBox(height: 9),
+        const AuthFieldLabel('Confirm new password'),
 
         TextFormField(
           controller: _confirmPasswordController,
@@ -570,10 +462,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           autofillHints: const [AutofillHints.newPassword],
           style: const TextStyle(color: AppColors.textPrimary),
           decoration: InputDecoration(
-            hintText: 'Confirm new password',
+            errorMaxLines: 3,
             prefixIcon: const Icon(Icons.lock_outline),
             suffixIcon: IconButton(
-              tooltip: _hideConfirmPassword ? 'Show password' : 'Hide password',
+              tooltip: _hideConfirmPassword
+                  ? 'Show password confirmation'
+                  : 'Hide password confirmation',
               onPressed: () {
                 setState(() {
                   _hideConfirmPassword = !_hideConfirmPassword;
@@ -601,181 +495,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             _resetPassword();
           },
         ),
-      ],
-    );
-  }
-
-  Widget _buildFeedback(String message, {required bool isError}) {
-    final color = isError ? AppColors.error : AppColors.success;
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: color),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            isError ? Icons.error_outline : Icons.info_outline,
-            size: 20,
-            color: color,
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 13,
-                height: 1.5,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPrimaryButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: ElevatedButton.icon(
-        onPressed: _isSubmitting
-            ? null
-            : _step == _RecoveryStep.request
-            ? () => _requestRecovery()
-            : _resetPassword,
-        icon: _isSubmitting
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.black,
-                ),
-              )
-            : Icon(
-                _step == _RecoveryStep.request
-                    ? Icons.send_outlined
-                    : Icons.lock_reset_rounded,
-              ),
-        label: Text(
-          _isSubmitting
-              ? 'PLEASE WAIT...'
-              : _step == _RecoveryStep.request
-              ? 'SEND RECOVERY CODE'
-              : 'RESET PASSWORD',
-        ),
-      ),
-    );
-  }
-
-  Widget _buildResendSection() {
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        children: [
-          const Text(
-            "Didn't receive a code?",
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-          ),
-          TextButton(
-            onPressed: _isSubmitting || _resendSeconds > 0
-                ? null
-                : () => _requestRecovery(resend: true),
-            child: Text(
-              _resendSeconds > 0
-                  ? 'Resend in ${_resendSeconds}s'
-                  : 'Resend Recovery Code',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFooterLinks() {
-    return Column(
-      children: [
-        TextButton.icon(
-          onPressed: _isSubmitting ? null : _returnToLogin,
-          icon: const Icon(Icons.arrow_back, size: 18),
-          label: const Text('Back to Login'),
-        ),
-
-        const SizedBox(height: 4),
-
-        Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Text(
-              "Don't have an account?",
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-            ),
-            TextButton(
-              onPressed: _isSubmitting ? null : _returnToRegister,
-              child: const Text('Register'),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSuccessContent() {
-    return Column(
-      children: [
-        const SizedBox(height: 16),
-
-        const Icon(
-          Icons.check_circle_outline,
-          size: 75,
-          color: AppColors.success,
-        ),
-
-        const SizedBox(height: 22),
-
-        const Text(
-          'Password Updated',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 25,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        const Text(
-          'Your password has been changed successfully. '
-          'You can now sign in with your new password.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 15,
-            height: 1.5,
-          ),
-        ),
-
-        const SizedBox(height: 30),
-
-        SizedBox(
-          width: double.infinity,
-          height: 50,
-          child: ElevatedButton.icon(
-            onPressed: _returnToLogin,
-            icon: const Icon(Icons.login_rounded),
-            label: const Text('RETURN TO LOGIN'),
-          ),
-        ),
-
-        const SizedBox(height: 12),
       ],
     );
   }

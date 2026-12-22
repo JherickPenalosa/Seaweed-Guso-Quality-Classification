@@ -123,19 +123,7 @@ class MobileClassificationApiService {
         );
       }
 
-      // Do not invent a quality classification if the backend
-      // rejected an unsuitable or uncertain image.
-      if (result['classification_id'] == null ||
-          result['quality_grade'] == null) {
-        final message = result['message'];
-
-        throw MobileAuthException(
-          message is String && message.isNotEmpty
-              ? message
-              : 'The image could not be classified.',
-        );
-      }
-
+      // The screen distinguishes eligibility decisions from upload errors.
       return data;
     } on TimeoutException {
       throw const MobileAuthException(

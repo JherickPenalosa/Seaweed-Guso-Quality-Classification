@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:provider/provider.dart';
@@ -9,36 +10,67 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../app/theme.dart';
+import '../../widgets/guso_background.dart';
 import '../../models/classification_result.dart';
 import '../../services/mobile_auth_service.dart';
 import '../../services/mobile_classification_api_service.dart';
-import '../../providers/settings_provider.dart';
+import '../../widgets/classification_report.dart';
 import '../../providers/auth_provider.dart';
 
-import '../../data/seaweed_data.dart';
-import '../../models/seaweed_info.dart';
-
 class ClassificationScreen extends StatefulWidget {
-  const ClassificationScreen({super.key});
+  const ClassificationScreen({
+    super.key,
+    this.imagePicker,
+    this.api = const MobileClassificationApiService(),
+  });
+  final ImagePicker? imagePicker;
+  final MobileClassificationApiService api;
 
   @override
-  State<ClassificationScreen> createState() => _ClassificationScreenState();
+  State<ClassificationScreen> createState() => ClassificationScreenState();
 }
 
-class _ClassificationScreenState extends State<ClassificationScreen> {
-  final ImagePicker _imagePicker = ImagePicker();
-  final MobileClassificationApiService _mobileClassificationApiService =
-      const MobileClassificationApiService();
+class ClassificationScreenState extends State<ClassificationScreen> {
+  late final ImagePicker _imagePicker = widget.imagePicker ?? ImagePicker();
+
   XFile? _selectedImage;
   ClassificationResult? _result;
-  bool _isPickingImage = false;
+  ImageSource? _pickingSource;
+  bool get _isPickingImage => _pickingSource != null;
   bool _isClassifying = false;
   bool _isSaving = false;
   bool _isSaved = false;
   int? _lastDiscardVersion;
   String? _classificationError;
+  String? _rejection;
+  String? _saveError;
+  final _warningKey = GlobalKey();
+  final _saveFeedbackKey = GlobalKey();
 
-  // For carousel images
+  Timer? _rotation;
+
+  void _scheduleSlide() {
+    _rotation?.cancel();
+    if (!TickerMode.valuesOf(context).enabled ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    _rotation = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (!mounted ||
+          _selectedImage != null ||
+          _isPickingImage ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          !_carouselController.hasClients ||
+          _carouselController.position.isScrollingNotifier.value) {
+        return;
+      }
+      _carouselController.nextPage(
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
 
   final PageController _carouselController = PageController();
 
@@ -54,30 +86,37 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     'assets/images/carousel/carousel_7.jpg',
   ];
 
-  Future<void> _pickImage(ImageSource source) async {
+  final _previewKey = GlobalKey();
+  Future<bool> takePhoto() => _pickImage(ImageSource.camera);
+
+  Future<bool> _pickImage(ImageSource source) async {
     if (_isPickingImage || _isClassifying || _isSaving) {
-      return;
+      return false;
     }
     setState(() {
-      _isPickingImage = true;
+      _pickingSource = source;
     });
     try {
       final XFile? image = await _imagePicker.pickImage(
         source: source,
         imageQuality: 90,
       );
-      if (!mounted) return;
+      if (!mounted) return false;
       if (image != null) {
         setState(() {
           _selectedImage = image;
           _result = null;
           _classificationError = null;
+          _rejection = null;
+          _saveError = null;
           _isSaved = false;
         });
         context.read<ClassificationProvider>().setUnsavedResult(false);
+        if (source == ImageSource.camera) _reveal(_previewKey);
+        return true;
       }
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Unable to select image: $error'),
@@ -87,10 +126,11 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     } finally {
       if (mounted) {
         setState(() {
-          _isPickingImage = false;
+          _pickingSource = null;
         });
       }
     }
+    return false;
   }
 
   Future<void> _classifyImage() async {
@@ -100,14 +140,14 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     setState(() {
       _isClassifying = true;
       _classificationError = null;
+      _rejection = null;
+      _saveError = null;
       _result = null;
       _isSaved = false;
     });
 
     try {
-      final response = await _mobileClassificationApiService.classifyImage(
-        image: image,
-      );
+      final response = await widget.api.classifyImage(image: image);
 
       final rawResult = response['result'];
 
@@ -119,6 +159,25 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
 
       final resultData = Map<String, dynamic>.from(rawResult);
 
+      final status = resultData['eligibility_status'];
+      if ((status != null && status != 'eligible') ||
+          (status == null &&
+              resultData.containsKey('quality_grade') &&
+              resultData['quality_grade'] == null &&
+              resultData['classification_id'] == null)) {
+        if (!mounted) return;
+        setState(() {
+          _rejection = switch (status) {
+            'not_seaweed' => 'This photo does not appear to show seaweed.',
+            'other_seaweed' => 'This looks like a different type of seaweed. Only guso is supported.',
+            _ => 'We could not confirm that the photo shows guso.',
+          };
+        });
+        context.read<ClassificationProvider>().setUnsavedResult(false);
+        _reveal(_warningKey);
+        return;
+      }
+
       final result = ClassificationResult.fromJson({
         ...resultData,
         'summary': resultData['message'] ?? 'Classification successful.',
@@ -126,6 +185,11 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
 
       if (!mounted) return;
 
+      if (!result.hasQualityGrade || (result.classificationId ?? 0) <= 0) {
+        throw const MobileAuthException(
+          'The result was incomplete. Please try classifying again.',
+        );
+      }
       setState(() {
         _result = result;
       });
@@ -157,7 +221,12 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     final result = _result;
     final image = _selectedImage;
 
-    if (result == null || image == null || _isSaving || _isSaved) {
+    if (result == null ||
+        !result.hasQualityGrade ||
+        image == null ||
+        _isPickingImage ||
+        _isSaving ||
+        _isSaved) {
       return;
     }
 
@@ -174,13 +243,12 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     }
 
     setState(() {
+      _saveError = null;
       _isSaving = true;
     });
 
     try {
-      await _mobileClassificationApiService.saveClassification(
-        classificationId: classificationId,
-      );
+      await widget.api.saveClassification(classificationId: classificationId);
 
       if (!mounted) return;
 
@@ -197,36 +265,20 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
       setState(() {
         _isSaved = true;
       });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Classification saved to history.'),
-          backgroundColor: AppColors.success,
-        ),
-      );
     } on MobileAuthException catch (error) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.message),
-          backgroundColor: AppColors.error,
-        ),
-      );
+      setState(() => _saveError = error.message);
     } catch (_) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to save classification. Please try again.'),
-          backgroundColor: AppColors.error,
-        ),
+      setState(
+        () => _saveError = 'Please check your connection and try again.',
       );
     } finally {
       if (mounted) {
         setState(() {
           _isSaving = false;
         });
+        _reveal(_saveFeedbackKey);
       }
     }
   }
@@ -237,24 +289,31 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
       _selectedImage = null;
       _result = null;
       _classificationError = null;
+      _rejection = null;
+      _saveError = null;
       _isSaved = false;
     });
     context.read<ClassificationProvider>().setUnsavedResult(false);
   }
 
-  void _removeSelectedImage() {
-    if (_isClassifying || _isSaving) return;
-    setState(() {
-      _selectedImage = null;
-      _result = null;
-      _classificationError = null;
-      _isSaved = false;
+  void _reveal(GlobalKey key) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = key.currentContext;
+      if (target == null || !TickerMode.valuesOf(target).enabled) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: .45,
+        duration: MediaQuery.disableAnimationsOf(target)
+            ? Duration.zero
+            : const Duration(milliseconds: 250),
+      );
     });
-    context.read<ClassificationProvider>().setUnsavedResult(false);
   }
 
   @override
   void dispose() {
+    _rotation?.cancel();
     _carouselController.dispose();
     super.dispose();
   }
@@ -262,6 +321,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _scheduleSlide();
     final provider = context.watch<ClassificationProvider>();
     final currentDiscardVersion = provider.discardVersion;
     if (_lastDiscardVersion == null) {
@@ -276,10 +336,12 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
           _selectedImage = null;
           _result = null;
           _classificationError = null;
+          _rejection = null;
+          _saveError = null;
           _isSaved = false;
           _isClassifying = false;
           _isSaving = false;
-          _isPickingImage = false;
+          _pickingSource = null;
         });
       });
     }
@@ -287,44 +349,55 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final settingsProvider = context.watch<SettingsProvider>();
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
+      body: GusoBackground(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(context),
-
-              const SizedBox(height: AppSpacing.lg),
-
-              _buildGreetingSection(context),
-
-              const SizedBox(height: AppSpacing.lg),
-
+              const SizedBox(height: 20),
               _buildCarouselSection(context),
-
-              const SizedBox(height: AppSpacing.lg),
-
+              const SizedBox(height: 20),
               if (_selectedImage == null)
                 _buildUploadCard(context)
               else
-                _buildSelectedImageCard(context),
+                KeyedSubtree(
+                  key: _previewKey,
+                  child: _buildSelectedImageCard(context),
+                ),
               if (_classificationError != null) ...[
                 const SizedBox(height: AppSpacing.lg),
                 _buildErrorCard(context),
               ],
               if (_result != null) ...[
-                _buildResultCard(
-                  context,
-                  showConfidence: settingsProvider.showConfidence,
-                  showImageQuality: settingsProvider.showImageQuality,
-                ),
+                const SizedBox(height: 16),
+                ClassificationReport(result: _result!),
+                const SizedBox(height: 16),
+                _resultActions(),
+                if (_saveError != null || _isSaved) ...[
+                  const SizedBox(height: 12),
+                  _feedback(
+                    key: _saveFeedbackKey,
+                    color: _isSaved
+                        ? AppColors.primary
+                        : const Color(0xFFFFB4AB),
+                    icon: _isSaved
+                        ? Icons.check_circle_outline
+                        : Icons.error_outline,
+                    title: _isSaved
+                        ? 'Saved to History'
+                        : 'Could not save result',
+                    message: _saveError,
+                  ),
+                ],
               ],
-              const SizedBox(height: AppSpacing.lg),
-              _buildInstructionCard(context),
+              if (_selectedImage == null) ...[
+                const SizedBox(height: 16),
+                _buildInstructionCard(context),
+              ],
             ],
           ),
         ),
@@ -333,68 +406,48 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: AppColors.primaryDark,
-            borderRadius: BorderRadius.circular(AppRadius.medium),
-            border: Border.all(color: AppColors.primary),
-          ),
-          child: const Icon(
-            Icons.image_search_outlined,
-            color: AppColors.primary,
-            size: 25,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Classify Seaweed',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Capture or upload a seaweed image for species classification.',
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: AppColors.textSecondary, height: 1.4),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildGreetingSection(BuildContext context) {
     final firstName = context.watch<AuthProvider>().firstName;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Hello, $firstName',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w700,
+          firstName.isEmpty ? 'Welcome back' : 'Welcome back, $firstName',
+          style: const TextStyle(
+            color: AppColors.primary,
+            fontWeight: FontWeight.w600,
+            fontSize: 16,
           ),
         ),
-
         const SizedBox(height: 6),
-
-        Text(
-          'Ready to check your seaweed quality today?',
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: AppColors.textSecondary, height: 1.4),
+        const Row(
+          children: [
+            Icon(
+              Icons.image_search_rounded,
+              color: AppColors.primary,
+              size: 28,
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Classify guso quality',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.6,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Take or upload a clear photo of your guso to check its quality.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 15,
+            height: 1.4,
+          ),
         ),
       ],
     );
@@ -411,15 +464,15 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
             aspectRatio: 1600 / 700,
             child: PageView.builder(
               controller: _carouselController,
-              itemCount: _carouselImages.length,
+
               onPageChanged: (index) {
                 setState(() {
-                  _currentCarouselIndex = index;
+                  _currentCarouselIndex = index % _carouselImages.length;
                 });
               },
               itemBuilder: (context, index) {
                 return Image.asset(
-                  _carouselImages[index],
+                  _carouselImages[index % _carouselImages.length],
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
@@ -473,76 +526,92 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     );
   }
 
-  Widget _buildUploadCard(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: 36,
+  Widget _pickerIcon(ImageSource source, IconData icon) {
+    if (_pickingSource != source) return Icon(icon, size: 20);
+    return SizedBox.square(
+      dimension: 20,
+      child: CircularProgressIndicator(
+        strokeWidth: 2,
+        color: AppColors.primary,
+        semanticsLabel: source == ImageSource.camera
+            ? 'Opening camera'
+            : 'Opening gallery',
       ),
+    );
+  }
+
+  Widget _buildUploadCard(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.medium),
+    );
+    const size = Size(0, 52);
+    return Container(
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.borderLight),
+        color: AppColors.surfaceDark,
+        borderRadius: BorderRadius.circular(AppRadius.extraLarge),
+        border: Border.all(color: AppColors.primary.withValues(alpha: .38)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceDark,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primary),
-            ),
-            child: const Icon(
-              Icons.add_photo_alternate_outlined,
-              color: AppColors.primary,
-              size: 34,
+          const Center(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: AppColors.primaryDark,
+              child: Icon(
+                Icons.add_photo_alternate_outlined,
+                color: AppColors.primary,
+                size: 26,
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            'Upload Seaweed Image',
+          const SizedBox(height: 12),
+          const Text(
+            'Upload a guso photo',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 19,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Choose an image from your gallery or capture a new photo using your camera.',
+          const SizedBox(height: 4),
+          const Text(
+            'PNG, JPG or JPEG',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.textSecondary, height: 1.5),
+            style: TextStyle(color: AppColors.textSecondary),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _isPickingImage
-                  ? null
-                  : () => _pickImage(ImageSource.camera),
-              icon: _isPickingImage
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.camera_alt_outlined),
-              label: const Text('Take Photo'),
+          const SizedBox(height: 18),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              minimumSize: size,
+              shape: shape,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
             ),
+            onPressed: _isPickingImage ? null : takePhoto,
+            icon: _pickerIcon(ImageSource.camera, Icons.photo_camera_outlined),
+            label: const Text('Take photo'),
           ),
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _isPickingImage
-                  ? null
-                  : () => _pickImage(ImageSource.gallery),
-              icon: const Icon(Icons.photo_library_outlined),
-              label: const Text('Choose from Gallery'),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: size,
+              shape: shape,
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: AppColors.textMuted),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            ),
+            onPressed: _isPickingImage
+                ? null
+                : () => _pickImage(ImageSource.gallery),
+            icon: _pickerIcon(
+              ImageSource.gallery,
+              Icons.photo_library_outlined,
+            ),
+            label: const Text(
+              'Choose from gallery',
+              textAlign: TextAlign.center,
             ),
           ),
         ],
@@ -551,772 +620,298 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
   }
 
   Widget _buildSelectedImageCard(BuildContext context) {
+    final busy = _isPickingImage || _isClassifying || _isSaving;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.medium),
+    );
+    final secondary = OutlinedButton.styleFrom(
+      shape: shape,
+      minimumSize: const Size(0, 52),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+      foregroundColor: Colors.white,
+      side: const BorderSide(color: AppColors.borderLight),
+    );
+    final change = OutlinedButton.icon(
+      style: secondary,
+      onPressed: busy ? null : () => _pickImage(ImageSource.gallery),
+      icon: _pickerIcon(ImageSource.gallery, Icons.swap_horiz_rounded),
+      label: const Text('Change'),
+    );
+    final remove = OutlinedButton.icon(
+      style: secondary.copyWith(
+        foregroundColor: busy
+            ? null
+            : const WidgetStatePropertyAll(Color(0xFFFFA49A)),
+      ),
+      onPressed: busy ? null : _uploadNext,
+      icon: const Icon(Icons.delete_outline, size: 20),
+      label: const Text('Remove'),
+    );
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.primary),
+        color: AppColors.surfaceDark,
+        borderRadius: BorderRadius.circular(AppRadius.extraLarge),
+        border: Border.all(color: AppColors.primary.withValues(alpha: .38)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.medium),
-            child: Stack(
-              children: [
-                AspectRatio(
-                  aspectRatio: 1,
-                  child: Image.file(
-                    File(_selectedImage!.path),
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        color: AppColors.surfaceDark,
-                        child: const Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.broken_image_outlined,
-                                color: AppColors.error,
-                                size: 44,
-                              ),
-                              SizedBox(height: AppSpacing.sm),
-                              Text(
-                                'Unable to display image',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                if (!_isClassifying)
-                  Positioned(
-                    top: AppSpacing.sm,
-                    left: AppSpacing.sm,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceDark.withValues(alpha: 0.90),
-                        borderRadius: BorderRadius.circular(AppRadius.large),
-                        border: Border.all(color: AppColors.borderLight),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _result != null
-                                ? Icons.check_circle_outline
-                                : Icons.image_outlined,
-                            color: _result != null
-                                ? AppColors.success
-                                : AppColors.primary,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            _result != null
-                                ? 'Analysis Complete'
-                                : 'Ready for Classification',
-                            style: TextStyle(
-                              color: _result != null
-                                  ? AppColors.success
-                                  : AppColors.textPrimary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(
+                    color: Colors.black38,
+                    child: Image.file(
+                      File(_selectedImage!.path),
+                      fit: BoxFit.contain,
+                      semanticLabel: 'Selected photo',
+                      errorBuilder: (_, _, _) =>
+                          const Center(child: Text('Unable to display image')),
                     ),
                   ),
-
-                if (_isClassifying)
-                  Positioned.fill(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.66),
-                      ),
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                            vertical: AppSpacing.lg,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceDark.withValues(
-                              alpha: 0.78,
-                            ),
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.large,
-                            ),
-                            border: Border.all(color: AppColors.borderLight),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const SizedBox(
-                                width: 36,
-                                height: 36,
-                                child: CircularProgressIndicator(
+                  if (_isClassifying)
+                    Semantics(
+                      liveRegion: true,
+                      child: const ColoredBox(
+                        color: Color(0xAA000000),
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(12),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircularProgressIndicator(
                                   strokeWidth: 3,
                                   color: AppColors.primary,
                                 ),
-                              ),
-
-                              const SizedBox(height: AppSpacing.md),
-
-                              Text(
-                                'ANALYZING...',
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(
-                                      color: AppColors.textPrimary,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.1,
-                                    ),
-                              ),
-
-                              const SizedBox(height: AppSpacing.sm),
-
-                              Text(
-                                'Processing the uploaded image',
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(
-                                      color: AppColors.textSecondary,
-                                      height: 1.4,
-                                    ),
-                              ),
-                            ],
+                                SizedBox(height: 16),
+                                Text(
+                                  'Analyzing your photo...',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 17,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Icon(
-                _result != null
-                    ? Icons.check_circle_outline
-                    : Icons.image_outlined,
-                color: _result != null ? AppColors.success : AppColors.primary,
-                size: 20,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  _result != null
-                      ? 'Analysis complete'
-                      : 'Ready for classification',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _isPickingImage || _isClassifying || _isSaving
-                      ? null
-                      : () => _pickImage(ImageSource.gallery),
-                  icon: const Icon(Icons.swap_horiz_outlined),
-                  label: const Text('Change Image'),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _isClassifying || _isSaving
-                      ? null
-                      : _removeSelectedImage,
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: AppColors.error,
-                  ),
-                  label: const Text(
-                    'Remove',
-                    style: TextStyle(color: AppColors.error),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          if (_result == null) ...[
-            const SizedBox(height: AppSpacing.md),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _isClassifying || _isSaving ? null : _classifyImage,
-                icon: _isClassifying
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.auto_awesome_outlined),
-                label: Text(
-                  _isClassifying ? 'Analyzing...' : 'Classify Seaweed',
-                ),
+                ],
               ),
             ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildResultCard(
-    BuildContext context, {
-    required bool showConfidence,
-    required bool showImageQuality,
-  }) {
-    final result = _result!;
-    final SeaweedInfo? seaweed = SeaweedData.findByClassificationLabel(
-      result.species,
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.primary, width: 1.2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryDark,
-                  borderRadius: BorderRadius.circular(AppRadius.medium),
-                  border: Border.all(color: AppColors.primary),
-                ),
-                child: const Icon(
-                  Icons.fact_check_outlined,
-                  color: AppColors.primary,
-                  size: 23,
-                ),
+          ),
+          const SizedBox(height: 16),
+          if (_rejection != null) ...[
+            KeyedSubtree(
+              key: _warningKey,
+              child: _feedback(
+                color: AppColors.warning,
+                icon: Icons.warning_amber_rounded,
+                title: 'Image not verified',
+                message:
+                    '$_rejection No grade was assigned, so this photo cannot be saved to History. Try a clear, well-lit close-up of guso.',
               ),
-
-              const SizedBox(width: AppSpacing.md),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Classification Result',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                shape: shape,
+                minimumSize: const Size(0, 52),
+              ),
+              onPressed: busy ? null : _uploadNext,
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: const Text(
+                'Choose another photo',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ] else ...[
+            if (!_isClassifying &&
+                _result == null &&
+                _classificationError == null) ...[
+              const Row(
+                children: [
+                  Icon(
+                    Icons.image_outlined,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Ready for classification',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-
-                    const SizedBox(height: 3),
-
-                    Text(
-                      'Seaweed image analysis completed',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
-                        height: 1.4,
-                      ),
-                    ),
-
-                    const SizedBox(height: AppSpacing.sm),
-
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryDark,
-                        borderRadius: BorderRadius.circular(AppRadius.large),
-                        border: Border.all(color: AppColors.primary),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.check_circle_outline,
-                            color: AppColors.primary,
-                            size: 15,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            'Complete',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 12),
             ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          const Divider(color: AppColors.borderLight, height: 1),
-          const SizedBox(height: AppSpacing.lg),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceDark,
-              borderRadius: BorderRadius.circular(AppRadius.medium),
-              border: Border.all(color: AppColors.borderLight),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Detected Species',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textMuted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  result.species,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: AppSpacing.md),
-
-          if (result.hasQualityGrade) ...[
-            _buildResultMetricCard(
-              context,
-              icon: Icons.workspace_premium_outlined,
-              label: 'Quality Grade',
-              value: result.qualityGrade!,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-
-          if (showConfidence || (showImageQuality && result.hasImageQuality))
             LayoutBuilder(
-              builder: (context, constraints) {
-                final useSingleColumn = constraints.maxWidth < 300;
-
-                final confidenceCard = showConfidence
-                    ? _buildResultMetricCard(
-                        context,
-                        icon: Icons.analytics_outlined,
-                        label: 'Confidence',
-                        value: result.formattedConfidence,
-                      )
-                    : null;
-
-                final imageQualityCard =
-                    showImageQuality && result.hasImageQuality
-                    ? _buildResultMetricCard(
-                        context,
-                        icon: Icons.image_outlined,
-                        label: 'Image Quality',
-                        value: result.imageQuality!,
-                      )
-                    : null;
-
-                if (useSingleColumn) {
+              builder: (context, bounds) {
+                if (bounds.maxWidth < 232 ||
+                    MediaQuery.textScalerOf(context).scale(16) > 18) {
                   return Column(
-                    children: [
-                      ?confidenceCard,
-
-                      if (confidenceCard != null && imageQualityCard != null)
-                        const SizedBox(height: AppSpacing.sm),
-
-                      ?imageQualityCard,
-                    ],
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [change, const SizedBox(height: 8), remove],
                   );
                 }
-
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (confidenceCard != null) Expanded(child: confidenceCard),
-
-                    if (confidenceCard != null && imageQualityCard != null)
-                      const SizedBox(width: AppSpacing.sm),
-
-                    if (imageQualityCard != null)
-                      Expanded(child: imageQualityCard),
-                  ],
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: change),
+                      const SizedBox(width: 8),
+                      Expanded(child: remove),
+                    ],
+                  ),
                 );
               },
             ),
-
-          if (seaweed != null) ...[
-            const SizedBox(height: AppSpacing.md),
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceDark,
-                borderRadius: BorderRadius.circular(AppRadius.medium),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Seaweed Information',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.md),
-
-                  Text(
-                    'Common Name',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    seaweed.englishName,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.sm),
-
-                  Text(
-                    'Local Name',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    seaweed.bisayaName,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.sm),
-
-                  Text(
-                    'Scientific Name',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    seaweed.scientificName,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-
-          if (result.hasSummary) ...[
-            const SizedBox(height: AppSpacing.md),
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceDark,
-                borderRadius: BorderRadius.circular(AppRadius.medium),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.description_outlined,
-                        color: AppColors.primary,
-                        size: 21,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        'Summary',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: AppSpacing.md),
-
-                  Text(
-                    result.summary!,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: AppColors.textSecondary, height: 1.5),
-                  ),
-                ],
-              ),
-            ),
-          ],
-
-          if (result.hasObservedCharacteristics) ...[
-            const SizedBox(height: AppSpacing.md),
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceDark,
-                borderRadius: BorderRadius.circular(AppRadius.medium),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.visibility_outlined,
-                        color: AppColors.primary,
-                        size: 21,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        'Observed Characteristics',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  if (result.hasColor) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    _buildCharacteristicCard(
-                      context,
-                      icon: Icons.palette_outlined,
-                      label: 'Color',
-                      value: result.color!,
-                    ),
-                  ],
-
-                  if (result.hasVisualTexture) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    _buildCharacteristicCard(
-                      context,
-                      icon: Icons.texture_outlined,
-                      label: 'Visual Texture',
-                      value: result.visualTexture!,
-                    ),
-                  ],
-
-                  if (result.hasSurfaceCondition) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    _buildCharacteristicCard(
-                      context,
-                      icon: Icons.layers_outlined,
-                      label: 'Surface Condition',
-                      value: result.surfaceCondition!,
-                    ),
-                  ],
-
-                  if (result.hasVisibleDefects) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    _buildCharacteristicCard(
-                      context,
-                      icon: Icons.report_problem_outlined,
-                      label: 'Visible Defects',
-                      value: result.visibleDefects!,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-
-          const SizedBox(height: AppSpacing.xl),
-          const Divider(color: AppColors.borderLight),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _isSaving ? null : _uploadNext,
-                  icon: const Icon(Icons.add_photo_alternate_outlined),
-                  label: const Text('Upload Next'),
+            if (_result == null) ...[
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  shape: shape,
+                  minimumSize: const Size(0, 52),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _isSaving || _isSaved ? null : _saveResult,
-                  icon: _isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Icon(
-                          _isSaved
-                              ? Icons.check_outlined
-                              : Icons.bookmark_add_outlined,
-                        ),
-                  label: Text(
-                    _isSaving
-                        ? 'Saving...'
-                        : _isSaved
-                        ? 'Saved'
-                        : 'Save',
-                  ),
-                ),
+                onPressed: busy ? null : _classifyImage,
+                icon: const Icon(Icons.auto_awesome_outlined, size: 20),
+                label: const Text('Classify guso'),
               ),
             ],
-          ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildResultMetricCard(
-    BuildContext context, {
+  Widget _feedback({
+    Key? key,
+    required Color color,
     required IconData icon,
-    required String label,
-    required String value,
+    required String title,
+    String? message,
   }) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 118),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: AppColors.primary, size: 22),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: AppColors.textMuted),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCharacteristicCard(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.primaryDark,
-              borderRadius: BorderRadius.circular(AppRadius.medium),
-            ),
-            child: Icon(icon, color: AppColors.primary, size: 19),
-          ),
-
-          const SizedBox(width: AppSpacing.md),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.textMuted),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                    height: 1.4,
+    return Semantics(
+      key: key,
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+          border: Border.all(color: color.withValues(alpha: .5)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-              ],
+                  if (message != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      message,
+                      style: const TextStyle(color: Colors.white, height: 1.45),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _resultActions() {
+    final busy = _isSaving || _isPickingImage;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.medium),
+    );
+    const size = Size(0, 52);
+    const padding = EdgeInsets.symmetric(horizontal: 8, vertical: 12);
+    final next = OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        minimumSize: size,
+        shape: shape,
+        padding: padding,
+      ),
+      onPressed: busy ? null : _uploadNext,
+      icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+      label: const Text('Upload next', textAlign: TextAlign.center),
+    );
+    final save = ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        minimumSize: size,
+        shape: shape,
+        padding: padding,
+      ),
+      onPressed: busy || _isSaved ? null : _saveResult,
+      icon: _isSaving
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(
+              _isSaved ? Icons.check_outlined : Icons.bookmark_add_outlined,
+              size: 18,
+            ),
+      label: Text(
+        _isSaving
+            ? 'Saving...'
+            : _isSaved
+            ? 'Saved'
+            : _saveError != null
+            ? 'Retry save'
+            : 'Save result',
+        textAlign: TextAlign.center,
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        if (bounds.maxWidth < 304 ||
+            MediaQuery.textScalerOf(context).scale(16) > 18) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [save, const SizedBox(height: 10), next],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: next),
+              const SizedBox(width: 10),
+              Expanded(child: save),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -1366,23 +961,25 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                 size: 21,
               ),
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                'For better results',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  'For better results',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          _buildTip(context, 'Make sure the seaweed is clearly visible.'),
+          _buildTip(context, 'Fill the frame with guso.'),
           const SizedBox(height: AppSpacing.sm),
-          _buildTip(context, 'Use good lighting and avoid heavy shadows.'),
+          _buildTip(context, 'Use even light and avoid shadows.'),
           const SizedBox(height: AppSpacing.sm),
           _buildTip(
             context,
-            'Keep the image focused and avoid excessive blur.',
+            'Keep the camera steady and the background simple.',
           ),
         ],
       ),

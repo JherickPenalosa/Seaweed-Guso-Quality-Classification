@@ -244,11 +244,11 @@ class ClassificationProvider extends ChangeNotifier {
 
           // The model classifies quality; it does not
           // independently verify seaweed species.
-          'species': 'Species not verified',
+          'species': analysis['species'] ?? data['species'],
 
           'quality_grade': data['quality_grade'] ?? analysis['quality_grade'],
 
-          'confidence': data['confidence'] ?? analysis['confidence'] ?? 0,
+          'confidence': analysis['confidence'] ?? data['confidence'],
 
           'model_name': data['model'] ?? analysis['model_name'],
 

@@ -3,6 +3,7 @@ class ClassificationResult {
 
   final String species;
   final double confidence;
+  final bool hasConfidence;
   final String? modelName;
 
   final String? imageQuality;
@@ -25,6 +26,7 @@ class ClassificationResult {
     this.classificationId,
     required this.species,
     required this.confidence,
+    this.hasConfidence = true,
     this.modelName,
     this.imageQuality,
     this.qualityGrade,
@@ -43,16 +45,18 @@ class ClassificationResult {
     final features =
         _asMap(json['image_features']) ?? _asMap(analysis?['image_features']);
 
+    final score = _parseOptionalDouble(
+      json['confidence'] ??
+          json['confidence_score'] ??
+          analysis?['confidence'] ??
+          analysis?['confidence_score'],
+    );
     return ClassificationResult(
       classificationId: _parseInt(json['classification_id'] ?? json['id']),
       species:
           _text(json['species']) ?? _text(analysis?['species']) ?? 'Unknown',
-      confidence: _parseDouble(
-        json['confidence'] ??
-            json['confidence_score'] ??
-            analysis?['confidence'] ??
-            analysis?['confidence_score'],
-      ),
+      confidence: score ?? 0,
+      hasConfidence: score != null,
       modelName:
           _text(json['model_name']) ??
           _text(json['model']) ??
@@ -80,7 +84,7 @@ class ClassificationResult {
     return {
       'classification_id': classificationId,
       'species': species,
-      'confidence': confidence,
+      'confidence': hasConfidence ? confidence : null,
       'model_name': modelName,
       'image_quality': imageQuality,
       'quality_grade': qualityGrade,
@@ -227,10 +231,6 @@ class ClassificationResult {
         : double.tryParse(value.toString().trim().replaceAll('%', ''));
     if (parsed == null || !parsed.isFinite) return null;
     return parsed;
-  }
-
-  static double _parseDouble(dynamic value) {
-    return _parseOptionalDouble(value) ?? 0.0;
   }
 
   static int? _parseInt(dynamic value) {

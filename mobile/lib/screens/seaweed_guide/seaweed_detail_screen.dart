@@ -2,330 +2,141 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../models/seaweed_info.dart';
+import '../../widgets/guso_background.dart';
+import '../../widgets/seaweed_guide/guide_language_selector.dart';
+import '../../widgets/seaweed_guide/seaweed_card.dart';
 
-class SeaweedDetailScreen extends StatelessWidget {
+class SeaweedDetailScreen extends StatefulWidget {
   final SeaweedInfo seaweed;
   final String language;
-
   const SeaweedDetailScreen({
     super.key,
     required this.seaweed,
     required this.language,
   });
+  @override
+  State<SeaweedDetailScreen> createState() => _SeaweedDetailScreenState();
+}
+
+class _SeaweedDetailScreenState extends State<SeaweedDetailScreen> {
+  late String _language = widget.language;
 
   @override
   Widget build(BuildContext context) {
+    final entry = widget.seaweed;
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
+        title: const Text('Seaweed Guide'),
         backgroundColor: AppColors.surfaceDark,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        title: const Text(
-          'Seaweed Details',
-        ),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-
-              _buildImage(),
-              const SizedBox(height: AppSpacing.lg),
-
-              _buildTitleSection(context),
-              const SizedBox(height: AppSpacing.lg),
-
-              _buildInformationCard(context),
-              const SizedBox(height: AppSpacing.lg),
-
-              _buildDescriptionCard(context),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildImage() {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(
-          AppRadius.large,
-        ),
-        border: Border.all(
-          color: AppColors.borderLight,
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(
-          AppRadius.large,
-        ),
-        child: AspectRatio(
-          aspectRatio: 4 / 3,
-          child: Image.asset(
-            seaweed.imagePath,
-            width: double.infinity,
-            fit: BoxFit.cover,
-            errorBuilder: (
-              context,
-              error,
-              stackTrace,
-            ) {
-              return Container(
-                color: AppColors.surfaceDark,
-                child: const Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.image_not_supported_outlined,
-                        color: AppColors.textMuted,
-                        size: 52,
-                      ),
-                      SizedBox(
-                        height: AppSpacing.sm,
-                      ),
-                      Text(
-                        'Image unavailable',
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTitleSection(BuildContext context) {
-    final localizedName = seaweed.getName(language);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          localizedName,
-          style: Theme.of(context)
-              .textTheme
-              .headlineSmall
-              ?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
+      body: GusoBackground(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          children: [
+            GuideLanguageSelector(
+              language: _language,
+              onChanged: (value) => setState(() => _language = value),
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.large),
+              child: GuidePhoto(seaweed: entry, aspectRatio: 4 / 3),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              entry.getName(_language),
+              style: const TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
               ),
-        ),
-
-        const SizedBox(height: 6),
-
-        Text(
-          seaweed.scientificName,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(
-                color: AppColors.primary,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              entry.scientificName,
+              style: const TextStyle(
                 fontStyle: FontStyle.italic,
-                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+                fontSize: 17,
               ),
-        ),
-
-        const SizedBox(height: AppSpacing.sm),
-
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: 6,
-          ),
-          decoration: BoxDecoration(
-            color: AppColors.primaryDark,
-            borderRadius: BorderRadius.circular(
-              AppRadius.large,
             ),
-            border: Border.all(
-              color: AppColors.primary,
+            const SizedBox(height: 12),
+            Text(
+              entry.getDescription(_language),
+              style: const TextStyle(
+                fontSize: 16,
+                height: 1.5,
+                color: AppColors.textSecondary,
+              ),
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.language_outlined,
-                color: AppColors.primary,
-                size: 15,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                language,
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
+            _section(
+              Icons.visibility_outlined,
+              'Identification',
+              entry.getIdentification(_language),
+            ),
+            _section(
+              Icons.public_rounded,
+              'Habitat',
+              entry.getHabitat(_language),
+            ),
+            _section(
+              Icons.eco_outlined,
+              'Common uses',
+              entry.getUses(_language),
+            ),
+            _section(
+              Icons.translate_rounded,
+              'Names',
+              'English  ·  ${entry.englishName}\nFilipino  ·  ${entry.filipinoName}\nBisaya  ·  ${entry.bisayaName}',
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Local names may vary by region and community.',
+              style: TextStyle(color: AppColors.textSecondary, height: 1.4),
+            ),
+          ],
         ),
-      ],
-    );
-  }
-
-  Widget _buildDescriptionCard(BuildContext context) {
-    final description = seaweed.getDescription(language);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(
-          color: AppColors.borderLight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.menu_book_outlined,
-                color: AppColors.primary,
-                size: 22,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                'About',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            description.trim().isEmpty
-                ? 'No description available.'
-                : description,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                  height: 1.6,
-                ),
-          ),
-        ],
       ),
     );
   }
 
-  Widget _buildInformationCard(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
-        borderRadius: BorderRadius.circular(
-          AppRadius.large,
-        ),
-        border: Border.all(
-          color: AppColors.borderLight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.info_outline,
-                color: AppColors.primary,
-                size: 22,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                'Seaweed Information',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppSpacing.lg),
-
-          _buildInfoRow(
-            context,
-            label: 'Common Name',
-            value: seaweed.englishName,
-          ),
-
-          const SizedBox(height: AppSpacing.md),
-
-          _buildInfoRow(
-            context,
-            label: 'Local Name',
-            value: seaweed.bisayaName,
-          ),
-
-          const SizedBox(height: AppSpacing.md),
-
-          _buildInfoRow(
-            context,
-            label: 'Scientific Name',
-            value: seaweed.scientificName,
-            italic: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(
-    BuildContext context, {
-    required String label,
-    required String value,
-    bool italic = false,
-  }) {
-    return Column(
+  Widget _section(IconData icon, String title, String text) => Container(
+    margin: const EdgeInsets.only(top: 14),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.large),
+      border: Border.all(color: AppColors.borderLight),
+    ),
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: Theme.of(context)
-              .textTheme
-              .bodySmall
-              ?.copyWith(
-                color: AppColors.textMuted,
+        Row(
+          children: [
+            Icon(icon, color: AppColors.primary, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 17,
+                ),
               ),
+            ),
+          ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 10),
         Text(
-          value.trim().isEmpty
-              ? 'Not available'
-              : value,
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium
-              ?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-                fontStyle: italic
-                    ? FontStyle.italic
-                    : FontStyle.normal,
-              ),
+          text,
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            height: 1.5,
+            fontSize: 15,
+          ),
         ),
       ],
-    );
-  }
+    ),
+  );
 }
