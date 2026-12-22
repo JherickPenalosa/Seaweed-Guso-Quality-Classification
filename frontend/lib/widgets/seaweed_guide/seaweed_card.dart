@@ -13,20 +13,21 @@ class SeaweedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final language = context.watch<SeaweedLanguageProvider>().language;
 
     final name = seaweed.getName(language);
     return Material(
-      color: AppColors.surface,
+      color: colors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.large),
-        side: const BorderSide(color: Colors.white12),
+        side: BorderSide(color: colors.separator),
       ),
       child: InkWell(
         onTap: onTap,
-        hoverColor: AppColors.primary.withValues(alpha: 0.07),
-        focusColor: AppColors.primary.withValues(alpha: 0.15),
+        hoverColor: colors.primary.withValues(alpha: 0.07),
+        focusColor: colors.primary.withValues(alpha: 0.15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -36,10 +37,10 @@ class SeaweedCard extends StatelessWidget {
                 seaweed.imagePath,
                 fit: BoxFit.cover,
                 excludeFromSemantics: true,
-                errorBuilder: (_, _, _) => const Center(
+                errorBuilder: (_, _, _) => Center(
                   child: Icon(
                     Icons.image_not_supported_outlined,
-                    color: AppColors.textSecondary,
+                    color: colors.description,
                   ),
                 ),
               ),
@@ -51,8 +52,8 @@ class SeaweedCard extends StatelessWidget {
                 children: [
                   Text(
                     name,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: colors.heading,
                       fontSize: 21,
                       fontWeight: FontWeight.w700,
                     ),
@@ -60,8 +61,8 @@ class SeaweedCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     seaweed.scientificName,
-                    style: const TextStyle(
-                      color: AppColors.primary,
+                    style: TextStyle(
+                      color: colors.primary,
                       fontSize: 16,
                       fontStyle: FontStyle.italic,
                     ),
@@ -73,8 +74,8 @@ class SeaweedCard extends StatelessWidget {
                         .split('. ')
                         .first
                         .replaceFirst(RegExp(r'\.?$'), '.'),
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: colors.description,
                       fontSize: 15,
                       height: 1.5,
                     ),
@@ -84,7 +85,7 @@ class SeaweedCard extends StatelessWidget {
             ),
             const Spacer(),
             const SizedBox(height: 20),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
               child: Row(
                 children: [
@@ -92,7 +93,7 @@ class SeaweedCard extends StatelessWidget {
                     child: Text(
                       'View details',
                       style: TextStyle(
-                        color: AppColors.primary,
+                        color: colors.primary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -100,7 +101,7 @@ class SeaweedCard extends StatelessWidget {
                   SizedBox(width: 8),
                   Icon(
                     Icons.arrow_forward_rounded,
-                    color: AppColors.primary,
+                    color: colors.primary,
                     size: 18,
                   ),
                 ],

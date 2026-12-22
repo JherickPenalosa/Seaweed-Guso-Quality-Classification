@@ -14,12 +14,13 @@ class GuideBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return OutlinedButton.icon(
       onPressed: () => Navigator.of(context).pop(),
       style: OutlinedButton.styleFrom(
-        backgroundColor: AppColors.surfaceDark,
-        foregroundColor: AppColors.primary,
-        side: BorderSide(color: AppColors.primary.withValues(alpha: 0.55)),
+        backgroundColor: colors.inset,
+        foregroundColor: colors.primary,
+        side: BorderSide(color: colors.primary.withValues(alpha: 0.55)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -36,18 +37,19 @@ class GuideHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    final colors = Theme.of(context).colorScheme;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(Icons.menu_book_outlined, color: AppColors.primary, size: 32),
+            Icon(Icons.menu_book_outlined, color: colors.primary, size: 32),
             SizedBox(width: 14),
             Expanded(
               child: Text(
                 'Seaweed Guide',
                 style: TextStyle(
-                  color: AppColors.textPrimary,
+                  color: colors.heading,
                   fontSize: 36,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -1,
@@ -60,7 +62,7 @@ class GuideHeader extends StatelessWidget {
         Text(
           'Explore seaweeds by name, appearance, habitat, and common uses.',
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: colors.description,
             fontSize: 17,
             height: 1.5,
           ),
@@ -110,6 +112,7 @@ class GuideLanguageSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: SegmentedButton<SeaweedLanguage>(
@@ -131,21 +134,19 @@ class GuideLanguageSelector extends StatelessWidget {
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return AppColors.primaryDark;
+              return colors.selection;
             }
 
-            return AppColors.surface;
+            return colors.surface;
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return AppColors.primary;
+              return colors.primary;
             }
 
-            return AppColors.textSecondary;
+            return colors.description;
           }),
-          side: WidgetStateProperty.all(
-            const BorderSide(color: AppColors.disabled),
-          ),
+          side: WidgetStateProperty.all(BorderSide(color: colors.panelBorder)),
         ),
       ),
     );

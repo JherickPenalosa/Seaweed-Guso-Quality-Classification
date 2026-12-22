@@ -20,10 +20,11 @@ class SeaweedDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final language = context.watch<SeaweedLanguageProvider>().language;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.canvas,
       body: SafeArea(
         child: GuidePage(
           navigation: navigation,
@@ -48,16 +49,19 @@ class SeaweedDetailScreen extends StatelessWidget {
                 builder: (context, bounds) {
                   final sections = [
                     _buildInfoSection(
+                      colors,
                       title: 'Identification',
                       icon: Icons.visibility_outlined,
                       content: seaweed.getIdentification(language),
                     ),
                     _buildInfoSection(
+                      colors,
                       title: 'Habitat',
                       icon: Icons.public_outlined,
                       content: seaweed.getHabitat(language),
                     ),
                     _buildInfoSection(
+                      colors,
                       title: 'Common Uses',
                       icon: Icons.eco_outlined,
                       content: seaweed.getUses(language),
@@ -79,7 +83,7 @@ class SeaweedDetailScreen extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 24),
-              _buildLocalNameNote(),
+              _buildLocalNameNote(colors),
             ],
           ),
         ),
@@ -88,6 +92,7 @@ class SeaweedDetailScreen extends StatelessWidget {
   }
 
   Widget _buildHeroSection(BuildContext context, SeaweedLanguage language) {
+    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 750;
@@ -97,9 +102,9 @@ class SeaweedDetailScreen extends StatelessWidget {
             width: double.infinity,
             height: height,
             decoration: BoxDecoration(
-              color: AppColors.surfaceDark,
+              color: colors.inset,
               borderRadius: BorderRadius.circular(AppRadius.large),
-              border: Border.all(color: AppColors.disabled, width: 1),
+              border: Border.all(color: colors.panelBorder, width: 1),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.large - 2),
@@ -110,22 +115,19 @@ class SeaweedDetailScreen extends StatelessWidget {
                 height: double.infinity,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) {
-                  return const Center(
+                  return Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           Icons.image_not_supported_outlined,
                           size: 54,
-                          color: AppColors.textMuted,
+                          color: colors.muted,
                         ),
                         SizedBox(height: 12),
                         Text(
                           'Image not available',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 14,
-                          ),
+                          style: TextStyle(color: colors.muted, fontSize: 14),
                         ),
                       ],
                     ),
@@ -141,9 +143,9 @@ class SeaweedDetailScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(AppRadius.large),
-              border: Border.all(color: AppColors.disabled, width: 1.5),
+              border: Border.all(color: colors.panelBorder, width: 1.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,8 +153,8 @@ class SeaweedDetailScreen extends StatelessWidget {
               children: [
                 Text(
                   seaweed.getName(language),
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: colors.heading,
                     fontSize: 32,
                     fontWeight: FontWeight.w800,
                   ),
@@ -160,8 +162,8 @@ class SeaweedDetailScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   seaweed.scientificName,
-                  style: const TextStyle(
-                    color: AppColors.primary,
+                  style: TextStyle(
+                    color: colors.primary,
                     fontSize: 20,
                     fontStyle: FontStyle.italic,
                   ),
@@ -170,8 +172,8 @@ class SeaweedDetailScreen extends StatelessWidget {
 
                 Text(
                   seaweed.getDescription(language),
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.description,
                     fontSize: 15,
                     height: 1.5,
                   ),
@@ -208,7 +210,8 @@ class SeaweedDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoSection({
+  Widget _buildInfoSection(
+    ColorScheme colors, {
     required String title,
     required IconData icon,
     required String content,
@@ -217,9 +220,9 @@ class SeaweedDetailScreen extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.disabled),
+        border: Border.all(color: colors.panelBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,10 +231,10 @@ class SeaweedDetailScreen extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: AppColors.primaryDark,
+              color: colors.selection,
               borderRadius: BorderRadius.circular(AppRadius.medium),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 23),
+            child: Icon(icon, color: colors.primary, size: 23),
           ),
 
           const SizedBox(width: 16),
@@ -242,8 +245,8 @@ class SeaweedDetailScreen extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: colors.heading,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -253,8 +256,8 @@ class SeaweedDetailScreen extends StatelessWidget {
 
                 Text(
                   content,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.description,
                     fontSize: 15,
                     height: 1.6,
                   ),
@@ -267,19 +270,19 @@ class SeaweedDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildLocalNameNote() {
+  Widget _buildLocalNameNote(ColorScheme colors) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
+        color: colors.inset,
         borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: AppColors.disabled),
+        border: Border.all(color: colors.panelBorder),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, color: AppColors.primary, size: 20),
+          Icon(Icons.info_outline, color: colors.primary, size: 20),
 
           SizedBox(width: 12),
 
@@ -287,7 +290,7 @@ class SeaweedDetailScreen extends StatelessWidget {
             child: Text(
               'Local seaweed names may vary depending on region and community usage.',
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: colors.description,
                 fontSize: 13,
                 height: 1.4,
               ),

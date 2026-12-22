@@ -57,6 +57,7 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final languageProvider = context.watch<SeaweedLanguageProvider>();
 
     final language = languageProvider.language;
@@ -81,8 +82,8 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
             Text(
               '${seaweeds.length} ${seaweeds.length == 1 ? "entry" : "entries"}',
               semanticsLabel: '${seaweeds.length} guide results',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: colors.description,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -102,6 +103,7 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 700;
 
+        final colors = Theme.of(context).colorScheme;
         final search = TextField(
           controller: _searchController,
           onChanged: (value) {
@@ -110,6 +112,20 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
             });
           },
           decoration: InputDecoration(
+            filled: colors.isLight ? true : null,
+            fillColor: colors.isLight ? colors.surface : null,
+            enabledBorder: colors.isLight
+                ? OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.medium),
+                    borderSide: BorderSide(color: colors.outlineVariant),
+                  )
+                : null,
+            focusedBorder: colors.isLight
+                ? OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.medium),
+                    borderSide: BorderSide(color: colors.primary, width: 2),
+                  )
+                : null,
             hintText: isCompact
                 ? 'Search by name'
                 : 'Search by scientific or local name...',
