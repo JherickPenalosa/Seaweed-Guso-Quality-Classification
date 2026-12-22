@@ -48,7 +48,66 @@ class AppRadius {
 }
 
 class AppTheme {
-  static ThemeData get darkTheme {
+  static final lightTheme = ThemeData(
+    fontFamily: 'Arial',
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFF287A16),
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: const Color(0xFFE2EBDE),
+        disabledForegroundColor: const Color(0xFF53634F),
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+        ),
+        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFF205D16),
+        side: const BorderSide(color: Color(0xFF699662)),
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+        ),
+        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+    ),
+    scaffoldBackgroundColor: const Color(0xFFF4F8F2),
+    colorScheme: const ColorScheme.light(
+      primary: Color(0xFF287A16),
+      onPrimary: Colors.white,
+      primaryContainer: Color(0xFFE2F4DB),
+      surface: Colors.white,
+      onSurface: Color(0xFF10230D),
+      onSurfaceVariant: Color(0xFF53634F),
+      outlineVariant: Color(0xFFD6E4D1),
+      error: Color(0xFFAA252E),
+      errorContainer: Color(0xFFFFF2F2),
+    ),
+    inputDecorationTheme: const InputDecorationTheme(
+      filled: true,
+      fillColor: Color(0xFFF7FBF5),
+      hintStyle: TextStyle(color: Color(0xFF53634F)),
+      labelStyle: TextStyle(color: Color(0xFF53634F)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
+        borderSide: BorderSide(color: Color(0xFF94AB8D)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
+        borderSide: BorderSide(color: Color(0xFF287A16), width: 2),
+      ),
+    ),
+  );
+
+  static final darkTheme = _buildDarkTheme();
+  static ThemeData _buildDarkTheme() {
     return ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.background,
@@ -82,18 +141,9 @@ class AppTheme {
           fontSize: 18,
           fontWeight: FontWeight.w600,
         ),
-        bodyLarge: TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 16,
-        ),
-        bodyMedium: TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: 14,
-        ),
-        bodySmall: TextStyle(
-          color: AppColors.textMuted,
-          fontSize: 12,
-        ),
+        bodyLarge: TextStyle(color: AppColors.textPrimary, fontSize: 16),
+        bodyMedium: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+        bodySmall: TextStyle(color: AppColors.textMuted, fontSize: 12),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -101,72 +151,69 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.black,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 32,
-            vertical: 18,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.medium),
           ),
-          textStyle: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(
-            color: AppColors.borderLight,
-            width: 2,
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 32,
-            vertical: 18,
-          ),
+          side: const BorderSide(color: AppColors.borderLight, width: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.medium),
           ),
-          textStyle: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceDark,
-        hintStyle: const TextStyle(
-          color: AppColors.textMuted,
-        ),
-        labelStyle: const TextStyle(
-          color: AppColors.textSecondary,
-        ),
+        hintStyle: const TextStyle(color: AppColors.textMuted),
+        labelStyle: const TextStyle(color: AppColors.textSecondary),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.medium),
-          borderSide: const BorderSide(
-            color: AppColors.disabled,
-          ),
+          borderSide: const BorderSide(color: AppColors.disabled),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.medium),
-          borderSide: const BorderSide(
-            color: AppColors.primary,
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: AppColors.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.medium),
-          borderSide: const BorderSide(
-            color: AppColors.error,
-          ),
+          borderSide: const BorderSide(color: AppColors.error),
         ),
       ),
 
       dividerColor: AppColors.disabled,
     );
   }
+}
+
+extension WorkspaceColors on ColorScheme {
+  bool get isLight => brightness == Brightness.light;
+  Color get heading => isLight ? onSurface : AppColors.textPrimary;
+  Color get description => isLight ? onSurfaceVariant : AppColors.textSecondary;
+  Color get panelBorder => isLight ? outlineVariant : AppColors.disabled;
+  Color get selection => isLight ? primaryContainer : AppColors.primaryDark;
+  Color get buttonInk => isLight ? onPrimary : AppColors.background;
+  List<Color> get mintBackground => const [
+    Color(0xFFF4F8F2),
+    Color(0xFFEAF5E6),
+    Color(0xFFF7FAF5),
+  ];
+  List<Color> get mintPanel => [surface, inset];
+  List<Color> get mintStrip => [inset, selection, inset];
+  Color get canvas => isLight ? const Color(0xFFF4F8F2) : AppColors.background;
+  Color get inset => isLight ? const Color(0xFFF7FBF5) : AppColors.surfaceDark;
+  Color get sidebar =>
+      isLight ? const Color(0xFFEAF3E6) : const Color(0xFF041304);
+  Color get muted => isLight ? onSurfaceVariant : AppColors.textMuted;
+  Color get caution => isLight ? const Color(0xFF805300) : AppColors.warning;
+  Color get separator => isLight ? outlineVariant : Colors.white12;
 }
