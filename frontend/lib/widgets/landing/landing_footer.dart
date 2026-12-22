@@ -27,6 +27,7 @@ class LandingFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -44,9 +45,9 @@ class LandingFooter extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          decoration: const BoxDecoration(
-            color: AppColors.sidebar,
-            border: Border(top: BorderSide(color: AppColors.disabled)),
+          decoration: BoxDecoration(
+            color: colors.isLight ? colors.sidebar : AppColors.sidebar,
+            border: Border(top: BorderSide(color: colors.panelBorder)),
           ),
           child: Center(
             child: ConstrainedBox(
@@ -106,7 +107,12 @@ class LandingFooter extends StatelessWidget {
 
                     const SizedBox(height: 28),
 
-                    const Divider(height: 1, color: Colors.white24),
+                    Divider(
+                      height: 1,
+                      color: colors.isLight
+                          ? colors.panelBorder
+                          : Colors.white24,
+                    ),
 
                     const SizedBox(height: 20),
 
@@ -127,6 +133,7 @@ class _FooterBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -136,10 +143,10 @@ class _FooterBrand extends StatelessWidget {
 
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 430),
-          child: const Text(
+          child: Text(
             'Assess guso quality from a photo and explore seaweed varieties in English, Filipino, or Bisaya.',
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: colors.description,
               fontSize: 14,
               height: 1.7,
             ),
@@ -155,13 +162,14 @@ class _FooterLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return RichText(
-      text: const TextSpan(
+      text: TextSpan(
         children: [
           TextSpan(
             text: 'g',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.heading,
               fontSize: 34,
               fontWeight: FontWeight.w800,
               letterSpacing: -2,
@@ -170,7 +178,7 @@ class _FooterLogo extends StatelessWidget {
           TextSpan(
             text: 'US',
             style: TextStyle(
-              color: AppColors.primary,
+              color: colors.primary,
               fontSize: 34,
               fontWeight: FontWeight.w800,
               letterSpacing: -2,
@@ -179,7 +187,7 @@ class _FooterLogo extends StatelessWidget {
           TextSpan(
             text: 'o',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.heading,
               fontSize: 34,
               fontWeight: FontWeight.w800,
               letterSpacing: -2,
@@ -208,13 +216,14 @@ class _FooterLinks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Quick Links',
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: colors.heading,
             fontSize: 16,
             fontWeight: FontWeight.w700,
           ),
@@ -247,6 +256,7 @@ class _FooterLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return TextButton(
       onPressed: onPressed,
       style: ButtonStyle(
@@ -254,8 +264,8 @@ class _FooterLink extends StatelessWidget {
           (states) =>
               states.contains(WidgetState.hovered) ||
                   states.contains(WidgetState.focused)
-              ? AppColors.primary
-              : AppColors.textSecondary,
+              ? colors.primary
+              : colors.description,
         ),
         minimumSize: const WidgetStatePropertyAll(Size(0, 36)),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -278,22 +288,21 @@ class _FooterAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(
-          color: AppColors.borderPrimary.withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Ready to assess your guso?',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.heading,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -301,10 +310,10 @@ class _FooterAction extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          const Text(
+          Text(
             'Create an account to classify photos and save your results.',
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: colors.description,
               fontSize: 14,
               height: 1.6,
             ),
@@ -315,8 +324,8 @@ class _FooterAction extends StatelessWidget {
           FilledButton.icon(
             onPressed: onGetStartedPressed,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.background,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.buttonInk,
               minimumSize: const Size(0, 48),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(
@@ -344,14 +353,15 @@ class LandingFooterBottom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final copyright = Text(
       '© ${DateTime.now().year} gUSo. All rights reserved.',
-      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+      style: TextStyle(color: colors.description, fontSize: 13),
     );
 
-    const projectNote = Text(
+    final projectNote = Text(
       'Seaweed Quality Classification & Guide',
-      style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+      style: TextStyle(color: colors.description, fontSize: 13),
     );
 
     if (isMobile) {

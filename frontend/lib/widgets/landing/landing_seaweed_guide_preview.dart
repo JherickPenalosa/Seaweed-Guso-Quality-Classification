@@ -24,6 +24,7 @@ class LandingSeaweedGuidePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -43,11 +44,17 @@ class LandingSeaweedGuidePreview extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
-              colors: [Color(0xFF061806), Color(0xFF0B2F0B), Color(0xFF051505)],
+              colors: colors.isLight
+                  ? colors.mintBackground
+                  : const [
+                      Color(0xFF061806),
+                      Color(0xFF0B2F0B),
+                      Color(0xFF051505),
+                    ],
               stops: [0.0, 0.52, 1.0],
             ),
           ),
@@ -122,30 +129,25 @@ class _GuideHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           decoration: BoxDecoration(
-            color: AppColors.surfaceDark.withValues(alpha: 0.82),
+            color: colors.inset.withValues(alpha: 0.82),
             borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.74),
-            ),
+            border: Border.all(color: colors.primary.withValues(alpha: 0.74)),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.menu_book_outlined,
-                color: AppColors.primary,
-                size: 18,
-              ),
+              Icon(Icons.menu_book_outlined, color: colors.primary, size: 18),
               SizedBox(width: 8),
               Text(
                 'GUSO GUIDE',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: colors.primary,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.95,
@@ -157,20 +159,20 @@ class _GuideHeader extends StatelessWidget {
 
         const SizedBox(height: 24),
 
-        const Text.rich(
+        Text.rich(
           TextSpan(
             children: [
               TextSpan(text: 'Know Your '),
               TextSpan(
                 text: 'Guso',
-                style: TextStyle(color: AppColors.primary),
+                style: TextStyle(color: colors.primary),
               ),
               TextSpan(text: ' Better'),
             ],
           ),
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: colors.heading,
             fontSize: 44,
             height: 1.08,
             fontWeight: FontWeight.w800,
@@ -182,11 +184,11 @@ class _GuideHeader extends StatelessWidget {
 
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
-          child: const Text(
+          child: Text(
             'Take a closer look at guso, then explore other seaweeds by their local and scientific names.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: colors.description,
               fontSize: 17,
               height: 1.7,
             ),
@@ -423,20 +425,23 @@ class _GusoInformationPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(fillHeight ? 28 : 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.48)),
-        gradient: const LinearGradient(
+        border: Border.all(color: colors.primary.withValues(alpha: 0.48)),
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF10350C), Color(0xFF092507)],
+          colors: colors.isLight
+              ? colors.mintPanel
+              : const [Color(0xFF10350C), Color(0xFF092507)],
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.055),
+            color: colors.primary.withValues(alpha: 0.055),
             blurRadius: 20,
           ),
         ],
@@ -444,16 +449,16 @@ class _GusoInformationPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.verified_outlined, color: AppColors.primary, size: 21),
+              Icon(Icons.verified_outlined, color: colors.primary, size: 21),
 
               SizedBox(width: 9),
 
               Text(
                 'FEATURED GUSO',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: colors.primary,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1,
@@ -466,8 +471,8 @@ class _GusoInformationPanel extends StatelessWidget {
 
           Text(
             seaweed.scientificName,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: colors.heading,
               fontSize: 28,
               fontStyle: FontStyle.italic,
               fontWeight: FontWeight.w800,
@@ -479,8 +484,8 @@ class _GusoInformationPanel extends StatelessWidget {
 
           Text(
             _displayName(),
-            style: const TextStyle(
-              color: AppColors.primary,
+            style: TextStyle(
+              color: colors.primary,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -488,11 +493,11 @@ class _GusoInformationPanel extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          const Text(
+          Text(
             'Learn how to recognize guso by its branching shape, where it grows, '
             'and how people use it.',
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: colors.description,
               fontSize: 15,
               height: 1.65,
             ),
@@ -529,10 +534,8 @@ class _GusoInformationPanel extends StatelessWidget {
               );
             },
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textPrimary,
-              side: BorderSide(
-                color: AppColors.primary.withValues(alpha: 0.72),
-              ),
+              foregroundColor: colors.heading,
+              side: BorderSide(color: colors.primary.withValues(alpha: 0.72)),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             ),
             iconAlignment: IconAlignment.end,
@@ -568,24 +571,25 @@ class _GuideChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark.withValues(alpha: 0.75),
+        color: colors.inset.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(50),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: AppColors.primary, size: 16),
+          Icon(icon, color: colors.primary, size: 16),
 
           const SizedBox(width: 7),
 
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: colors.description,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -607,6 +611,7 @@ class _GuideActionStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
@@ -615,29 +620,27 @@ class _GuideActionStrip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.60)),
-        gradient: const LinearGradient(
+        border: Border.all(color: colors.primary.withValues(alpha: 0.60)),
+        gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [Color(0xFF0B2608), Color(0xFF143D0F), Color(0xFF092107)],
+          colors: colors.isLight
+              ? colors.mintStrip
+              : const [Color(0xFF0B2608), Color(0xFF143D0F), Color(0xFF092107)],
         ),
       ),
       child: isMobile
           ? Column(
               children: [
-                const Icon(
-                  Icons.menu_book_outlined,
-                  color: AppColors.primary,
-                  size: 34,
-                ),
+                Icon(Icons.menu_book_outlined, color: colors.primary, size: 34),
 
                 const SizedBox(height: 14),
 
-                const Text(
+                Text(
                   'Browse the guide in English, Filipino, or Bisaya.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: colors.heading,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -650,22 +653,18 @@ class _GuideActionStrip extends StatelessWidget {
             )
           : Row(
               children: [
-                const Icon(
-                  Icons.menu_book_outlined,
-                  color: AppColors.primary,
-                  size: 38,
-                ),
+                Icon(Icons.menu_book_outlined, color: colors.primary, size: 38),
 
                 const SizedBox(width: 22),
 
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Explore other seaweeds',
                         style: TextStyle(
-                          color: AppColors.textPrimary,
+                          color: colors.heading,
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
@@ -676,7 +675,7 @@ class _GuideActionStrip extends StatelessWidget {
                       Text(
                         'Search by name and read the guide in English, Filipino, or Bisaya.',
                         style: TextStyle(
-                          color: AppColors.textSecondary,
+                          color: colors.description,
                           fontSize: 14,
                           height: 1.45,
                         ),
@@ -701,6 +700,7 @@ class _ExploreButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return ElevatedButton.icon(
       onPressed: onPressed,
       style: ButtonStyle(
@@ -708,13 +708,19 @@ class _ExploreButton extends StatelessWidget {
 
         backgroundColor: WidgetStateProperty.resolveWith<Color>((states) {
           if (states.contains(WidgetState.hovered)) {
-            return Color.lerp(AppColors.primary, Colors.white, 0.18)!;
+            return Color.lerp(
+              colors.primary,
+              colors.isLight ? Colors.black : Colors.white,
+              0.18,
+            )!;
           }
 
-          return AppColors.primary;
+          return colors.primary;
         }),
 
-        foregroundColor: const WidgetStatePropertyAll(Colors.black),
+        foregroundColor: WidgetStatePropertyAll(
+          colors.isLight ? colors.onPrimary : Colors.black,
+        ),
 
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -741,6 +747,7 @@ class _FallbackImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -752,7 +759,7 @@ class _FallbackImage extends StatelessWidget {
       child: Center(
         child: Icon(
           Icons.eco_rounded,
-          color: AppColors.primary.withValues(alpha: 0.24),
+          color: colors.primary.withValues(alpha: 0.24),
           size: 140,
         ),
       ),
@@ -765,30 +772,33 @@ class _FallbackPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(minHeight: 300),
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.50)),
-        gradient: const LinearGradient(
+        border: Border.all(color: colors.primary.withValues(alpha: 0.50)),
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF10350C), Color(0xFF092507)],
+          colors: colors.isLight
+              ? colors.mintPanel
+              : const [Color(0xFF10350C), Color(0xFF092507)],
         ),
       ),
-      child: const Column(
+      child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.eco_outlined, color: AppColors.primary, size: 50),
+          Icon(Icons.eco_outlined, color: colors.primary, size: 50),
 
           SizedBox(height: 18),
 
           Text(
             'Guso Guide',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.heading,
               fontSize: 24,
               fontWeight: FontWeight.w800,
             ),
@@ -799,7 +809,7 @@ class _FallbackPanel extends StatelessWidget {
           Text(
             'Focused Guso information will appear here.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 15),
+            style: TextStyle(color: colors.description, fontSize: 15),
           ),
         ],
       ),
@@ -812,6 +822,7 @@ class _GuideBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Stack(
       children: [
         Positioned(
@@ -822,7 +833,7 @@ class _GuideBackground extends StatelessWidget {
             height: 540,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.primary.withValues(alpha: 0.032),
+              color: colors.primary.withValues(alpha: 0.032),
             ),
           ),
         ),
@@ -835,7 +846,7 @@ class _GuideBackground extends StatelessWidget {
             height: 700,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.primary.withValues(alpha: 0.045),
+              color: colors.primary.withValues(alpha: 0.045),
             ),
           ),
         ),
@@ -848,7 +859,7 @@ class _GuideBackground extends StatelessWidget {
             child: Icon(
               Icons.eco_rounded,
               size: 240,
-              color: AppColors.primary.withValues(alpha: 0.025),
+              color: colors.primary.withValues(alpha: 0.025),
             ),
           ),
         ),
@@ -861,7 +872,7 @@ class _GuideBackground extends StatelessWidget {
             child: Icon(
               Icons.eco_rounded,
               size: 220,
-              color: AppColors.primary.withValues(alpha: 0.032),
+              color: colors.primary.withValues(alpha: 0.032),
             ),
           ),
         ),

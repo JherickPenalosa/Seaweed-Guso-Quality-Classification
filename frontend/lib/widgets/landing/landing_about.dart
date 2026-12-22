@@ -18,6 +18,7 @@ class LandingAbout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -37,11 +38,17 @@ class LandingAbout extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF071D07), Color(0xFF0B2F0B), Color(0xFF061806)],
+              colors: colors.isLight
+                  ? colors.mintBackground
+                  : const [
+                      Color(0xFF071D07),
+                      Color(0xFF0B2F0B),
+                      Color(0xFF061806),
+                    ],
               stops: [0.0, 0.52, 1.0],
             ),
           ),
@@ -147,6 +154,7 @@ class _AboutLeftColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -154,10 +162,10 @@ class _AboutLeftColumn extends StatelessWidget {
 
         const SizedBox(height: 24),
 
-        const Text(
+        Text(
           'A Smarter Way to\nUnderstand Guso Quality',
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: colors.heading,
             fontSize: 46,
             height: 1.06,
             fontWeight: FontWeight.w800,
@@ -167,11 +175,11 @@ class _AboutLeftColumn extends StatelessWidget {
 
         const SizedBox(height: 24),
 
-        const Text(
+        Text(
           'gUSo helps seaweed farmers, traders, and quality inspectors '
           'assess harvested guso more consistently by using AI to analyze photos.',
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: colors.description,
             fontSize: 17,
             height: 1.65,
           ),
@@ -183,7 +191,7 @@ class _AboutLeftColumn extends StatelessWidget {
           width: 72,
           height: 4,
           decoration: BoxDecoration(
-            color: AppColors.primary,
+            color: colors.primary,
             borderRadius: BorderRadius.circular(99),
           ),
         ),
@@ -201,22 +209,23 @@ class _AboutBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark.withValues(alpha: 0.82),
+        color: colors.inset.withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.78)),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.78)),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 18),
+          Icon(Icons.info_outline_rounded, color: colors.primary, size: 18),
           SizedBox(width: 8),
           Text(
             'ABOUT GUSO',
             style: TextStyle(
-              color: AppColors.primary,
+              color: colors.primary,
               fontSize: 12,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.95,
@@ -358,6 +367,7 @@ class _FallbackImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -370,7 +380,7 @@ class _FallbackImage extends StatelessWidget {
         child: Icon(
           Icons.eco_rounded,
           size: 140,
-          color: AppColors.primary.withValues(alpha: 0.22),
+          color: colors.primary.withValues(alpha: 0.22),
         ),
       ),
     );
@@ -384,7 +394,8 @@ class _FeatureGrid extends StatelessWidget {
     _FeatureCard(
       icon: Icons.image_search_outlined,
       title: 'Image-Based Analysis',
-      description: 'Upload a photo to examine the color and texture of your guso.',
+      description:
+          'Upload a photo to examine the color and texture of your guso.',
     ),
     _FeatureCard(
       icon: Icons.eco_outlined,
@@ -394,7 +405,8 @@ class _FeatureGrid extends StatelessWidget {
     _FeatureCard(
       icon: Icons.history_rounded,
       title: 'Classification History',
-      description: 'Save your assessments and revisit earlier results in your history.',
+      description:
+          'Save your assessments and revisit earlier results in your history.',
     ),
     _FeatureCard(
       icon: Icons.menu_book_outlined,
@@ -452,6 +464,7 @@ class _FeatureCardState extends State<_FeatureCard> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return MouseRegion(
       onEnter: (_) {
         setState(() {
@@ -473,21 +486,25 @@ class _FeatureCardState extends State<_FeatureCard> {
           borderRadius: BorderRadius.circular(AppRadius.large),
           border: Border.all(
             color: _hovered
-                ? AppColors.primary.withValues(alpha: 0.9)
-                : AppColors.textMuted.withValues(alpha: 0.48),
+                ? colors.primary.withValues(alpha: 0.9)
+                : colors.muted.withValues(alpha: 0.48),
             width: 1,
           ),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: _hovered
-                ? const [Color(0xFF123A0F), Color(0xFF0A2508)]
+                ? colors.isLight
+                      ? colors.mintPanel.reversed.toList()
+                      : const [Color(0xFF123A0F), Color(0xFF0A2508)]
+                : colors.isLight
+                ? colors.mintPanel
                 : const [Color(0xFF0D2B09), Color(0xFF082006)],
           ),
           boxShadow: _hovered
               ? [
                   BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.09),
+                    color: colors.primary.withValues(alpha: 0.09),
                     blurRadius: 26,
                     offset: const Offset(0, 8),
                   ),
@@ -502,7 +519,7 @@ class _FeatureCardState extends State<_FeatureCard> {
               child: Icon(
                 Icons.eco_rounded,
                 size: 150,
-                color: AppColors.primary.withValues(alpha: 0.035),
+                color: colors.primary.withValues(alpha: 0.035),
               ),
             ),
 
@@ -513,18 +530,18 @@ class _FeatureCardState extends State<_FeatureCard> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryDark,
+                    color: colors.selection,
                     borderRadius: BorderRadius.circular(AppRadius.medium),
                   ),
-                  child: Icon(widget.icon, color: AppColors.primary, size: 26),
+                  child: Icon(widget.icon, color: colors.primary, size: 26),
                 ),
 
                 const SizedBox(height: 20),
 
                 Text(
                   widget.title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: colors.heading,
                     fontSize: 20,
                     height: 1.22,
                     fontWeight: FontWeight.w800,
@@ -535,8 +552,8 @@ class _FeatureCardState extends State<_FeatureCard> {
 
                 Text(
                   widget.description,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.description,
                     fontSize: 15,
                     height: 1.55,
                   ),
@@ -557,6 +574,7 @@ class _ResearchStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
@@ -565,39 +583,33 @@ class _ResearchStrip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.62)),
-        gradient: const LinearGradient(
+        border: Border.all(color: colors.primary.withValues(alpha: 0.62)),
+        gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [Color(0xFF0B2608), Color(0xFF123B0F), Color(0xFF092107)],
+          colors: colors.isLight
+              ? colors.mintStrip
+              : const [Color(0xFF0B2608), Color(0xFF123B0F), Color(0xFF092107)],
         ),
       ),
       child: isMobile
-          ? const Column(
+          ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.science_outlined,
-                  color: AppColors.primary,
-                  size: 38,
-                ),
+                Icon(Icons.science_outlined, color: colors.primary, size: 38),
                 SizedBox(height: 16),
                 _ResearchCopy(),
               ],
             )
-          : const Row(
+          : Row(
               children: [
-                Icon(
-                  Icons.science_outlined,
-                  color: AppColors.primary,
-                  size: 40,
-                ),
+                Icon(Icons.science_outlined, color: colors.primary, size: 40),
 
                 SizedBox(width: 26),
 
                 SizedBox(
                   height: 52,
-                  child: VerticalDivider(color: AppColors.disabled),
+                  child: VerticalDivider(color: colors.panelBorder),
                 ),
 
                 SizedBox(width: 26),
@@ -614,13 +626,14 @@ class _ResearchCopy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    final colors = Theme.of(context).colorScheme;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Built for research and learning.',
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: colors.heading,
             fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
@@ -632,7 +645,7 @@ class _ResearchCopy extends StatelessWidget {
           'A clean, research-oriented platform for guso quality '
           'assessment and exploration through image analysis.',
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: colors.description,
             fontSize: 14,
             height: 1.5,
           ),
@@ -647,6 +660,7 @@ class _DecorativeBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Stack(
       children: [
         Positioned(
@@ -657,7 +671,7 @@ class _DecorativeBackground extends StatelessWidget {
             height: 520,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.primary.withValues(alpha: 0.035),
+              color: colors.primary.withValues(alpha: 0.035),
             ),
           ),
         ),
@@ -670,7 +684,7 @@ class _DecorativeBackground extends StatelessWidget {
             height: 660,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.primary.withValues(alpha: 0.05),
+              color: colors.primary.withValues(alpha: 0.05),
             ),
           ),
         ),
@@ -685,7 +699,7 @@ class _DecorativeBackground extends StatelessWidget {
               height: 90,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                color: AppColors.primary.withValues(alpha: 0.025),
+                color: colors.primary.withValues(alpha: 0.025),
               ),
             ),
           ),

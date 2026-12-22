@@ -16,6 +16,7 @@ class LandingHowItWorks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -33,11 +34,17 @@ class LandingHowItWorks extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF061A06), Color(0xFF0B300B), Color(0xFF051505)],
+              colors: colors.isLight
+                  ? colors.mintBackground
+                  : const [
+                      Color(0xFF061A06),
+                      Color(0xFF0B300B),
+                      Color(0xFF051505),
+                    ],
               stops: [0.0, 0.50, 1.0],
             ),
           ),
@@ -87,30 +94,29 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           decoration: BoxDecoration(
-            color: AppColors.surfaceDark.withValues(alpha: 0.82),
+            color: colors.inset.withValues(alpha: 0.82),
             borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.75),
-            ),
+            border: Border.all(color: colors.primary.withValues(alpha: 0.75)),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 Icons.account_tree_outlined,
-                color: AppColors.primary,
+                color: colors.primary,
                 size: 18,
               ),
               SizedBox(width: 8),
               Text(
                 'HOW IT WORKS',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: colors.primary,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.95,
@@ -122,20 +128,20 @@ class _SectionHeader extends StatelessWidget {
 
         const SizedBox(height: 24),
 
-        const Text.rich(
+        Text.rich(
           TextSpan(
             children: [
               TextSpan(text: 'From Image to '),
               TextSpan(
                 text: 'Guso',
-                style: TextStyle(color: AppColors.primary),
+                style: TextStyle(color: colors.primary),
               ),
               TextSpan(text: ' Quality Assessment'),
             ],
           ),
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: AppColors.textPrimary,
+            color: colors.heading,
             fontSize: 44,
             height: 1.08,
             fontWeight: FontWeight.w800,
@@ -147,12 +153,12 @@ class _SectionHeader extends StatelessWidget {
 
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
-          child: const Text(
+          child: Text(
             'Assess your guso in four steps, from uploading a photo '
             'to saving your results.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: colors.description,
               fontSize: 17,
               height: 1.7,
             ),
@@ -259,6 +265,7 @@ class _ProcessStepState extends State<_ProcessStep> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return MouseRegion(
       onEnter: (_) {
         setState(() {
@@ -280,21 +287,25 @@ class _ProcessStepState extends State<_ProcessStep> {
           borderRadius: BorderRadius.circular(AppRadius.large),
           border: Border.all(
             color: _hovered
-                ? AppColors.primary.withValues(alpha: 0.95)
-                : AppColors.primary.withValues(alpha: 0.48),
+                ? colors.primary.withValues(alpha: 0.95)
+                : colors.primary.withValues(alpha: 0.48),
             width: _hovered ? 1.5 : 1.1,
           ),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: _hovered
-                ? const [Color(0xFF16480F), Color(0xFF0B2C08)]
+                ? colors.isLight
+                      ? colors.mintPanel.reversed.toList()
+                      : const [Color(0xFF16480F), Color(0xFF0B2C08)]
+                : colors.isLight
+                ? colors.mintPanel
                 : const [Color(0xFF10350C), Color(0xFF092507)],
           ),
           boxShadow: _hovered
               ? [
                   BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.11),
+                    color: colors.primary.withValues(alpha: 0.11),
                     blurRadius: 28,
                     offset: const Offset(0, 10),
                   ),
@@ -311,7 +322,7 @@ class _ProcessStepState extends State<_ProcessStep> {
                 height: 160,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primary.withValues(alpha: 0.025),
+                  color: colors.primary.withValues(alpha: 0.025),
                 ),
               ),
             ),
@@ -322,7 +333,7 @@ class _ProcessStepState extends State<_ProcessStep> {
               child: Icon(
                 Icons.eco_rounded,
                 size: 145,
-                color: AppColors.primary.withValues(alpha: 0.045),
+                color: colors.primary.withValues(alpha: 0.045),
               ),
             ),
 
@@ -335,17 +346,13 @@ class _ProcessStepState extends State<_ProcessStep> {
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: AppColors.primaryDark,
+                        color: colors.selection,
                         borderRadius: BorderRadius.circular(AppRadius.medium),
                         border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.28),
+                          color: colors.primary.withValues(alpha: 0.28),
                         ),
                       ),
-                      child: Icon(
-                        widget.icon,
-                        color: AppColors.primary,
-                        size: 26,
-                      ),
+                      child: Icon(widget.icon, color: colors.primary, size: 26),
                     ),
 
                     const Spacer(),
@@ -353,7 +360,7 @@ class _ProcessStepState extends State<_ProcessStep> {
                     Text(
                       widget.number,
                       style: TextStyle(
-                        color: AppColors.primary.withValues(alpha: 0.76),
+                        color: colors.primary.withValues(alpha: 0.76),
                         fontSize: 31,
                         fontWeight: FontWeight.w800,
                       ),
@@ -365,8 +372,8 @@ class _ProcessStepState extends State<_ProcessStep> {
 
                 Text(
                   widget.title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: colors.heading,
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                     height: 1.2,
@@ -377,8 +384,8 @@ class _ProcessStepState extends State<_ProcessStep> {
 
                 Text(
                   widget.description,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.description,
                     fontSize: 15,
                     height: 1.55,
                   ),
@@ -397,6 +404,7 @@ class _HorizontalConnector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       width: 46,
       child: Row(
@@ -407,8 +415,8 @@ class _HorizontalConnector extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.primary.withValues(alpha: 0.18),
-                    AppColors.primary.withValues(alpha: 0.85),
+                    colors.primary.withValues(alpha: 0.18),
+                    colors.primary.withValues(alpha: 0.85),
                   ],
                 ),
               ),
@@ -420,21 +428,21 @@ class _HorizontalConnector extends StatelessWidget {
             height: 31,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFF061806),
+              color: colors.isLight ? colors.surface : const Color(0xFF061806),
               border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.75),
+                color: colors.primary.withValues(alpha: 0.75),
                 width: 1.2,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.12),
+                  color: colors.primary.withValues(alpha: 0.12),
                   blurRadius: 12,
                 ),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.primary,
+              color: colors.primary,
               size: 21,
             ),
           ),
@@ -445,8 +453,8 @@ class _HorizontalConnector extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.primary.withValues(alpha: 0.85),
-                    AppColors.primary.withValues(alpha: 0.18),
+                    colors.primary.withValues(alpha: 0.85),
+                    colors.primary.withValues(alpha: 0.18),
                   ],
                 ),
               ),
@@ -463,12 +471,13 @@ class _VerticalConnector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
         Container(
           width: 1.4,
           height: 20,
-          color: AppColors.primary.withValues(alpha: 0.55),
+          color: colors.primary.withValues(alpha: 0.55),
         ),
 
         Container(
@@ -476,15 +485,15 @@ class _VerticalConnector extends StatelessWidget {
           height: 30,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0xFF061806),
+            color: colors.isLight ? colors.surface : const Color(0xFF061806),
             border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.75),
+              color: colors.primary.withValues(alpha: 0.75),
               width: 1.2,
             ),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.keyboard_arrow_down_rounded,
-            color: AppColors.primary,
+            color: colors.primary,
             size: 21,
           ),
         ),
@@ -492,7 +501,7 @@ class _VerticalConnector extends StatelessWidget {
         Container(
           width: 1.4,
           height: 20,
-          color: AppColors.primary.withValues(alpha: 0.55),
+          color: colors.primary.withValues(alpha: 0.55),
         ),
       ],
     );
@@ -506,6 +515,7 @@ class _WorkflowStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       constraints: const BoxConstraints(maxWidth: 940),
       padding: EdgeInsets.symmetric(
@@ -514,33 +524,31 @@ class _WorkflowStrip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.68)),
-        gradient: const LinearGradient(
+        border: Border.all(color: colors.primary.withValues(alpha: 0.68)),
+        gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [Color(0xFF0A2408), Color(0xFF153F10), Color(0xFF0A2208)],
+          colors: colors.isLight
+              ? colors.mintStrip
+              : const [Color(0xFF0A2408), Color(0xFF153F10), Color(0xFF0A2208)],
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.06),
+            color: colors.primary.withValues(alpha: 0.06),
             blurRadius: 20,
           ),
         ],
       ),
       child: isMobile
-          ? const Column(
+          ? Column(
               children: [
-                Icon(
-                  Icons.science_outlined,
-                  color: AppColors.primary,
-                  size: 34,
-                ),
+                Icon(Icons.science_outlined, color: colors.primary, size: 34),
                 SizedBox(height: 12),
                 Text(
                   'A simple, research-oriented workflow for guso quality assessment.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: colors.heading,
                     fontSize: 15,
                     height: 1.45,
                     fontWeight: FontWeight.w700,
@@ -548,20 +556,16 @@ class _WorkflowStrip extends StatelessWidget {
                 ),
               ],
             )
-          : const Row(
+          : Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.science_outlined,
-                  color: AppColors.primary,
-                  size: 35,
-                ),
+                Icon(Icons.science_outlined, color: colors.primary, size: 35),
 
                 SizedBox(width: 22),
 
                 SizedBox(
                   height: 40,
-                  child: VerticalDivider(color: AppColors.disabled),
+                  child: VerticalDivider(color: colors.panelBorder),
                 ),
 
                 SizedBox(width: 22),
@@ -571,7 +575,7 @@ class _WorkflowStrip extends StatelessWidget {
                     'A simple, research-oriented workflow for guso quality assessment.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: AppColors.textPrimary,
+                      color: colors.heading,
                       fontSize: 15,
                       height: 1.45,
                       fontWeight: FontWeight.w700,
@@ -589,6 +593,7 @@ class _HowItWorksBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Stack(
       children: [
         Positioned(
@@ -600,7 +605,7 @@ class _HowItWorksBackground extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.07),
+                color: colors.primary.withValues(alpha: 0.07),
                 width: 1.2,
               ),
             ),
@@ -618,7 +623,7 @@ class _HowItWorksBackground extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.045),
+                  color: colors.primary.withValues(alpha: 0.045),
                 ),
               ),
             ),
@@ -633,7 +638,7 @@ class _HowItWorksBackground extends StatelessWidget {
             height: 520,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.primary.withValues(alpha: 0.032),
+              color: colors.primary.withValues(alpha: 0.032),
             ),
           ),
         ),
@@ -646,7 +651,7 @@ class _HowItWorksBackground extends StatelessWidget {
             child: Icon(
               Icons.eco_rounded,
               size: 250,
-              color: AppColors.primary.withValues(alpha: 0.055),
+              color: colors.primary.withValues(alpha: 0.055),
             ),
           ),
         ),
@@ -659,7 +664,7 @@ class _HowItWorksBackground extends StatelessWidget {
             child: Icon(
               Icons.eco_rounded,
               size: 280,
-              color: AppColors.primary.withValues(alpha: 0.050),
+              color: colors.primary.withValues(alpha: 0.050),
             ),
           ),
         ),

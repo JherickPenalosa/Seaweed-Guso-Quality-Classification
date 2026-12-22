@@ -87,18 +87,21 @@ class _LandingScreenState extends State<LandingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.canvas,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color.fromARGB(255, 3, 78, 3),
-              Color(0xFF0B2D0D),
-              Color(0xFF001000),
-            ],
+            colors: colors.isLight
+                ? colors.mintBackground
+                : const [
+                    Color.fromARGB(255, 3, 78, 3),
+                    Color(0xFF0B2D0D),
+                    Color(0xFF001000),
+                  ],
             stops: [0.0, 0.48, 1.0],
           ),
         ),
@@ -239,28 +242,35 @@ class _LandingScreenState extends State<LandingScreen> {
   }
 
   Widget _navbar(LandingSection? section, {VoidCallback? login}) {
-    return Container(
-      height: _navbarHeight,
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        border: Border(
-          bottom: BorderSide(color: AppColors.disabled.withValues(alpha: 0.55)),
-        ),
-      ),
-      child: LandingNavbar(
-        activeSection: section,
-        desktopBreakpoint: _desktopBreakpoint,
-        mobileBreakpoint: _mobileBreakpoint,
-        maxContentWidth: _maxContentWidth,
-        onHomePressed: () => _returnToLanding(_returnToHome),
-        onAboutPressed: () =>
-            _returnToLanding(() => _scrollToSection(_aboutKey)),
-        onHowItWorksPressed: () =>
-            _returnToLanding(() => _scrollToSection(_howItWorksKey)),
-        onSeaweedGuidePressed: () =>
-            _returnToLanding(() => _scrollToSection(_seaweedGuideKey)),
-        onLoginPressed: login ?? () => _returnToLanding(_openLoginPage),
-      ),
+    return Builder(
+      builder: (context) {
+        final colors = Theme.of(context).colorScheme;
+        return Container(
+          height: _navbarHeight,
+          decoration: BoxDecoration(
+            color: colors.canvas,
+            border: Border(
+              bottom: BorderSide(
+                color: colors.panelBorder.withValues(alpha: 0.55),
+              ),
+            ),
+          ),
+          child: LandingNavbar(
+            activeSection: section,
+            desktopBreakpoint: _desktopBreakpoint,
+            mobileBreakpoint: _mobileBreakpoint,
+            maxContentWidth: _maxContentWidth,
+            onHomePressed: () => _returnToLanding(_returnToHome),
+            onAboutPressed: () =>
+                _returnToLanding(() => _scrollToSection(_aboutKey)),
+            onHowItWorksPressed: () =>
+                _returnToLanding(() => _scrollToSection(_howItWorksKey)),
+            onSeaweedGuidePressed: () =>
+                _returnToLanding(() => _scrollToSection(_seaweedGuideKey)),
+            onLoginPressed: login ?? () => _returnToLanding(_openLoginPage),
+          ),
+        );
+      },
     );
   }
 
@@ -286,8 +296,8 @@ class _LandingScreenState extends State<LandingScreen> {
   void _openSeaweedGuide() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: AppColors.background,
+        builder: (context) => Scaffold(
+          backgroundColor: Theme.of(context).colorScheme.canvas,
           body: SafeArea(
             child: SeaweedGuideScreen(navigation: _guideNavigation()),
           ),

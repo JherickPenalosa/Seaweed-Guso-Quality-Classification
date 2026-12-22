@@ -106,6 +106,7 @@ class _HeroContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final headlineSize = (constraints.maxWidth / 10.9).clamp(34.0, 64.0);
@@ -125,15 +126,15 @@ class _HeroContent extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.eco_outlined, size: 21, color: AppColors.primary),
+                Icon(Icons.eco_outlined, size: 21, color: colors.primary),
                 SizedBox(width: 9),
                 Flexible(
                   child: Text(
                     'AI-powered seaweed assessment',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: colors.description,
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
@@ -143,17 +144,17 @@ class _HeroContent extends StatelessWidget {
             ),
             const SizedBox(height: 22),
             Text.rich(
-              const TextSpan(
+              TextSpan(
                 children: [
                   TextSpan(text: 'Know Your Guso.\n'),
                   TextSpan(
                     text: 'Understand Its Quality.',
-                    style: TextStyle(color: AppColors.primary),
+                    style: TextStyle(color: colors.primary),
                   ),
                 ],
               ),
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: colors.heading,
                 fontSize: headlineSize,
                 height: 1.1,
                 fontWeight: FontWeight.w800,
@@ -163,10 +164,10 @@ class _HeroContent extends StatelessWidget {
             const SizedBox(height: 22),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 530),
-              child: const Text(
+              child: Text(
                 'Upload a photo of your guso to check its visible quality. Review the grade, color, and texture, then save the result for later.',
                 style: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: colors.description,
                   fontSize: 18,
                   height: 1.6,
                 ),
@@ -180,17 +181,13 @@ class _HeroContent extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onGetStartedPressed,
                   style: buttonStyle.copyWith(
-                    backgroundColor: const WidgetStatePropertyAll(
-                      AppColors.primary,
-                    ),
-                    foregroundColor: const WidgetStatePropertyAll(
-                      AppColors.background,
-                    ),
+                    backgroundColor: WidgetStatePropertyAll(colors.primary),
+                    foregroundColor: WidgetStatePropertyAll(colors.buttonInk),
                     overlayColor: WidgetStateProperty.resolveWith(
                       (states) =>
                           states.contains(WidgetState.hovered) ||
                               states.contains(WidgetState.focused)
-                          ? Colors.white24
+                          ? (colors.isLight ? Colors.black12 : Colors.white24)
                           : null,
                     ),
                   ),
@@ -201,11 +198,11 @@ class _HeroContent extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: onExploreGuidePressed,
                   style: buttonStyle.copyWith(
-                    foregroundColor: const WidgetStatePropertyAll(
-                      AppColors.textPrimary,
-                    ),
-                    side: const WidgetStatePropertyAll(
-                      BorderSide(color: Colors.white38),
+                    foregroundColor: WidgetStatePropertyAll(colors.heading),
+                    side: WidgetStatePropertyAll(
+                      BorderSide(
+                        color: colors.isLight ? colors.primary : Colors.white38,
+                      ),
                     ),
                   ),
                   icon: const Icon(Icons.menu_book_outlined, size: 19),

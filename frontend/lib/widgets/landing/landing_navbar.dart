@@ -52,6 +52,7 @@ class LandingNavbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxContentWidth),
@@ -86,8 +87,8 @@ class LandingNavbar extends StatelessWidget {
                   FilledButton(
                     onPressed: onLoginPressed,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.background,
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.buttonInk,
                       overlayColor: Colors.black,
                       minimumSize: Size(compact ? 80 : 104, 40),
                       padding: EdgeInsets.symmetric(
@@ -107,12 +108,9 @@ class LandingNavbar extends StatelessWidget {
                     const SizedBox(width: 8),
                     PopupMenuButton<LandingSection>(
                       tooltip: 'Open navigation menu',
-                      color: AppColors.surface,
+                      color: colors.surface,
                       position: PopupMenuPosition.under,
-                      icon: const Icon(
-                        Icons.menu_rounded,
-                        color: AppColors.textPrimary,
-                      ),
+                      icon: Icon(Icons.menu_rounded, color: colors.heading),
                       onSelected: _select,
                       itemBuilder: (_) => [
                         for (final section in LandingSection.values)
@@ -125,21 +123,19 @@ class LandingNavbar extends StatelessWidget {
                                   Icon(
                                     section.icon,
                                     size: 20,
-                                    color: AppColors.primary,
+                                    color: colors.primary,
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Text(
                                       section.label,
-                                      style: const TextStyle(
-                                        color: AppColors.textPrimary,
-                                      ),
+                                      style: TextStyle(color: colors.heading),
                                     ),
                                   ),
                                   if (activeSection == section)
-                                    const Icon(
+                                    Icon(
                                       Icons.check,
-                                      color: AppColors.primary,
+                                      color: colors.primary,
                                       size: 18,
                                     ),
                                 ],
@@ -172,15 +168,14 @@ class _NavbarLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
       selected: selected,
       child: TextButton(
         onPressed: onPressed,
         style: TextButton.styleFrom(
-          foregroundColor: selected
-              ? AppColors.primary
-              : AppColors.textSecondary,
-          overlayColor: AppColors.primary,
+          foregroundColor: selected ? colors.primary : colors.description,
+          overlayColor: colors.primary,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           minimumSize: const Size(0, 48),
           shape: RoundedRectangleBorder(
@@ -203,7 +198,7 @@ class _NavbarLink extends StatelessWidget {
                 width: selected ? 24 : 0,
                 height: 3,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: colors.primary,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
