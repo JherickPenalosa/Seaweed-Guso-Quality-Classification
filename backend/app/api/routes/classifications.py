@@ -3,6 +3,8 @@
 
 import logging
 from io import BytesIO
+from time import perf_counter
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from PIL import Image
@@ -25,6 +27,8 @@ else:
     from app.services.classification_service import classify_image
 
 
+logger = logging.getLogger("uvicorn.error.guso.classification")
+
 router = APIRouter(
     prefix="/classifications",
     tags=["Classification"],
@@ -42,6 +46,45 @@ async def classify_uploaded_image(
     current_user: User = Depends(get_current_user),
 ):
     """Classify an image and associate its record with its owner."""
+    request_id = uuid4().hex[:8]
+    started = perf_counter()
+    logger.info("gUSo [%s] Classification started", request_id)
+    try:
+        response = await _process_upload(file, db, current_user)
+    except HTTPException as exc:
+        logger.warning(
+            "gUSo [%s] Classification stopped | HTTP %d | %.2fs",
+            request_id, exc.status_code, perf_counter() - started,
+        )
+        raise
+    except Exception:
+        logger.error(
+            "gUSo [%s] Classification failed | %.2fs",
+            request_id, perf_counter() - started,
+        )
+        raise
+
+    result = response["result"]
+    species = result.get("species_prediction")
+    species_score = result.get("species_confidence")
+    screening = (
+        f"{species} (model score {species_score:.2%})"
+        if species_score is not None else "skipped"
+    )
+    grade = result.get("quality_grade")
+    confidence = result.get("quality_confidence")
+    summary = (
+        f"{grade} (model score {confidence:.4%})"
+        if grade and confidence is not None else "skipped"
+    )
+    logger.info(
+        "gUSo [%s] Screening=%s | Quality=%s | Species screen=%s | %.2fs",
+        request_id, result.get("eligibility_status"), summary, screening, perf_counter() - started,
+    )
+    return response
+
+
+async def _process_upload(file: UploadFile, db: Session, current_user: User):
 
     # Check allowed image types.
     allowed_types = [
