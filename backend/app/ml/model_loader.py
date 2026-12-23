@@ -96,6 +96,12 @@ def load_model():
     # Keep the existing configured path; do not silently swap checkpoints.
     model_path = Path(settings.MODEL_PATH)
 
+    _model, _metadata = load_species_checkpoint(model_path)
+    return _model
+
+
+def load_species_checkpoint(model_path: Path):
+    """Load a validated checkpoint without changing the legacy model cache."""
     if not model_path.is_file():
         raise FileNotFoundError(
             f"Trained species model not found: {model_path}"
@@ -130,7 +136,7 @@ def load_model():
     model = model.to(DEVICE)
     model.eval()
 
-    _metadata = {
+    metadata = {
         "classes": classes,
         "class_to_idx": class_to_idx,
         "num_classes": num_classes,
@@ -140,14 +146,7 @@ def load_model():
         "checkpoint_path": str(model_path.resolve()),
     }
 
-    _model = model
-
-    print("MobileNetV3 species model loaded successfully.")
-    print(f"Device: {DEVICE}")
-    print(f"Class mapping: {class_to_idx}")
-    print(f"Species checkpoint: {model_path.resolve()}")
-
-    return _model
+    return model, metadata
 
 
 def get_model_metadata():
