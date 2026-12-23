@@ -56,7 +56,9 @@ class ImageUploadArea extends StatelessWidget {
     final selected = image;
     if (selected == null) {
       return Material(
-        color: colors.inset,
+        color: colors.isLight ? colors.surface : colors.inset,
+        elevation: colors.isLight ? 4 : 0,
+        shadowColor: colors.isLight ? const Color(0x40124D30) : null,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.large),
           side: BorderSide(color: colors.primary.withValues(alpha: .5)),
@@ -77,8 +79,8 @@ class ImageUploadArea extends StatelessWidget {
               child: Column(
                 children: [
                   CircleAvatar(
-                    radius: 26,
-                    backgroundColor: colors.selection,
+                    radius: colors.isLight ? 30 : 26,
+                    backgroundColor: colors.workspaceIcon,
                     child: Icon(
                       Icons.add_photo_alternate_outlined,
                       size: 28,

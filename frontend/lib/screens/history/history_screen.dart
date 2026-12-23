@@ -40,7 +40,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _buildGradientBackground({required Widget child}) {
-    return LandingBackground(child: PageContent(child: child));
+    return LandingBackground.workspace(child: PageContent(child: child));
   }
 
   @override
@@ -333,6 +333,7 @@ class _HistoryDetailsSkeleton extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
+              boxShadow: colors.panelShadow,
               color: colors.surface,
               borderRadius: BorderRadius.circular(AppRadius.large),
               border: Border.all(color: colors.primary, width: 1.5),
@@ -459,6 +460,7 @@ class _RecordHeader extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
+        boxShadow: colors.panelShadow,
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.large),
         border: Border.all(color: colors.primary, width: 1.5),
@@ -470,7 +472,7 @@ class _RecordHeader extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: colors.selection,
+              color: colors.workspaceIcon,
               borderRadius: BorderRadius.circular(AppRadius.medium),
             ),
             child: Icon(Icons.history, color: colors.primary, size: 26),
@@ -757,7 +759,11 @@ class _RecordList<T> extends StatelessWidget {
             selected: selected,
             button: true,
             child: Material(
-              color: selected ? colors.selection : colors.inset,
+              color: selected
+                  ? colors.workspaceSelection
+                  : colors.isLight
+                  ? colors.surface
+                  : colors.inset,
               shape: shape,
               child: InkWell(
                 customBorder: shape,

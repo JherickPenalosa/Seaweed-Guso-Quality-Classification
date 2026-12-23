@@ -45,6 +45,7 @@ class CharacteristicsPanel extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
+        boxShadow: colors.panelShadow,
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.large),
         border: Border.all(color: colors.panelBorder),
@@ -241,7 +242,7 @@ class _CharacteristicItem extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: colors.selection,
+              color: colors.workspaceIcon,
               borderRadius: BorderRadius.circular(AppRadius.small),
             ),
             child: Icon(icon, color: colors.primary, size: 22),

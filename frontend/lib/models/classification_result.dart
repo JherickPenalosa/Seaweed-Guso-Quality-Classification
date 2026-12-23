@@ -15,6 +15,7 @@ class ClassificationResult {
   final double confidence;
   final String modelName;
   final String message;
+  final String? eligibilityStatus;
 
   // =====================================================
   // QUALITY PREDICTION (MobileNetV3 Large)
@@ -52,6 +53,7 @@ class ClassificationResult {
     required this.confidence,
     required this.modelName,
     required this.message,
+    this.eligibilityStatus,
     this.qualityGrade,
     this.qualityConfidence,
     this.qualityConfidencePercentage,
@@ -155,6 +157,7 @@ class ClassificationResult {
       confidence: speciesConfidencePercentage,
       modelName: model,
       message: backendMessage,
+      eligibilityStatus: rawResult['eligibility_status']?.toString(),
       qualityGrade: grade,
       qualityConfidence: qualityConfidence,
       qualityConfidencePercentage: qualityConfidencePercentage,

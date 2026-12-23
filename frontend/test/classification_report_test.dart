@@ -9,6 +9,18 @@ import 'package:frontend/widgets/classification/result_actions.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  testWidgets('Non-seaweed rejection explains why saving is unavailable', (tester) async {
+    final result = ClassificationResult.fromApiResponse({
+      'result': <String, dynamic>{'eligibility_status': 'not_seaweed'},
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: ClassificationReport(result: result)),
+    ));
+    expect(find.text('No seaweed detected'), findsOneWidget);
+    expect(find.textContaining('cannot be saved to History'), findsOneWidget);
+    expect(result.canSave, isFalse);
+  });
+
   const snapshot = <String, dynamic>{
     'classification_id': 231,
     'species': 'KAPPAPHYCUS',

@@ -68,7 +68,11 @@ class ClassificationReport extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Image not verified',
+                      switch (result.eligibilityStatus) {
+                        'not_seaweed' => 'No seaweed detected',
+                        'other_seaweed' => 'Unsupported seaweed',
+                        _ => 'Image not verified',
+                      },
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -154,7 +158,16 @@ class _GradePanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
+        boxShadow: colors.panelShadow,
         color: colors.surface,
+        gradient: colors.isLight
+            ? LinearGradient(
+                colors: [
+                  colors.surface,
+                  Color.alphaBlend(accent.withValues(alpha: .08), colors.surface),
+                ],
+              )
+            : null,
         borderRadius: BorderRadius.circular(AppRadius.large),
         border: Border.all(color: accent.withValues(alpha: .45)),
       ),

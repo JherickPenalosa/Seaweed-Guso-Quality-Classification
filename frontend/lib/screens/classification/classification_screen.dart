@@ -426,8 +426,12 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
             return Stack(
               alignment: Alignment.center,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.large),
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadius.large),
+                    boxShadow: colors.panelShadow,
+                  ),
                   child: AspectRatio(
                     aspectRatio: 1600 / 700,
                     child: PageView.builder(
@@ -604,7 +608,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
   @override
   Widget build(BuildContext context) {
     final connectivity = context.watch<ConnectivityProvider>();
-    return LandingBackground(
+    return LandingBackground.workspace(
       child: SingleChildScrollView(
         child: PageContent(
           child: Column(
