@@ -82,6 +82,7 @@ class AppSidebar extends StatelessWidget {
       width: 280,
       decoration: BoxDecoration(
         color: colors.sidebar,
+        boxShadow: colors.panelShadow,
         border: Border(
           right: BorderSide(
             color: colors.isLight
@@ -105,6 +106,13 @@ class AppSidebar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               decoration: BoxDecoration(
                 color: colors.surface,
+                gradient: colors.isLight
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFF5FCF6), Color(0xFFDFF5E6)],
+                      )
+                    : null,
                 borderRadius: BorderRadius.circular(AppRadius.medium),
                 border: Border.all(
                   color: colors.isLight
@@ -340,7 +348,7 @@ class _SidebarItem extends StatelessWidget {
       child: Semantics(
         selected: isSelected,
         child: Material(
-          color: isSelected ? colors.selection : Colors.transparent,
+          color: isSelected ? colors.workspaceSelection : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.medium),
           child: InkWell(
             onTap: onTap,
@@ -350,6 +358,14 @@ class _SidebarItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.medium),
             child: Container(
               width: double.infinity,
+              foregroundDecoration: colors.isLight && isSelected
+                  ? BoxDecoration(
+                      border: Border(
+                        left: BorderSide(width: 4, color: colors.primary),
+                      ),
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
+                    )
+                  : null,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               child: Row(
                 children: [
@@ -430,7 +446,7 @@ class _HistoryRecordItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Material(
-      color: isSelected ? colors.selection : Colors.transparent,
+      color: isSelected ? colors.workspaceSelection : Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadius.small),
       child: InkWell(
         onTap: onTap,
@@ -443,7 +459,7 @@ class _HistoryRecordItem extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: colors.surface,
+                  color: colors.isLight ? colors.workspaceIcon : colors.surface,
                   borderRadius: BorderRadius.circular(AppRadius.small),
                   border: Border.all(
                     color: isSelected ? colors.primary : colors.panelBorder,
@@ -517,7 +533,7 @@ class _HistorySummaryItem extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: colors.surface,
+                  color: colors.isLight ? colors.workspaceIcon : colors.surface,
                   borderRadius: BorderRadius.circular(AppRadius.small),
                   border: Border.all(color: colors.panelBorder),
                 ),

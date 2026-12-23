@@ -19,7 +19,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const LandingBackground(child: _SettingsContent());
+    return const LandingBackground.workspace(child: _SettingsContent());
   }
 }
 
@@ -493,6 +493,8 @@ class _SettingsSection extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Material(
       color: colors.surface,
+      elevation: colors.isLight ? 4 : 0,
+      shadowColor: colors.isLight ? const Color(0x40124D30) : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.large),
         side: BorderSide(color: colors.panelBorder),

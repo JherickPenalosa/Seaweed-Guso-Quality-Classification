@@ -19,6 +19,8 @@ class SeaweedCard extends StatelessWidget {
     final name = seaweed.getName(language);
     return Material(
       color: colors.surface,
+      elevation: colors.isLight ? 4 : 0,
+      shadowColor: colors.isLight ? const Color(0x40124D30) : null,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.large),

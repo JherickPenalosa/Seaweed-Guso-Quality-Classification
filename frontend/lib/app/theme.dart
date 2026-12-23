@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/landing/landing_light.dart';
+
 class AppColors {
   // Main backgrounds
   static const Color background = Color(0xFF001000);
@@ -211,8 +213,12 @@ extension WorkspaceColors on ColorScheme {
   List<Color> get mintStrip => [inset, selection, inset];
   Color get canvas => isLight ? const Color(0xFFF4F8F2) : AppColors.background;
   Color get inset => isLight ? const Color(0xFFF7FBF5) : AppColors.surfaceDark;
+  List<BoxShadow>? get panelShadow => isLight ? LandingLight.shadow : null;
+  Color get workspaceSelection =>
+      isLight ? const Color(0xFFCEF1D9) : selection;
+  Color get workspaceIcon => isLight ? LandingLight.iconFill : selection;
   Color get sidebar =>
-      isLight ? const Color(0xFFEAF3E6) : const Color(0xFF041304);
+      isLight ? Colors.white : const Color(0xFF041304);
   Color get muted => isLight ? onSurfaceVariant : AppColors.textMuted;
   Color get caution => isLight ? const Color(0xFF805300) : AppColors.warning;
   Color get separator => isLight ? outlineVariant : Colors.white12;

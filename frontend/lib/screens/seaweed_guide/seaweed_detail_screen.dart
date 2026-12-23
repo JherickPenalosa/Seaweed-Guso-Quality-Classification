@@ -143,6 +143,7 @@ class SeaweedDetailScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
+              boxShadow: colors.panelShadow,
               color: colors.surface,
               borderRadius: BorderRadius.circular(AppRadius.large),
               border: Border.all(color: colors.panelBorder, width: 1.5),
@@ -220,6 +221,7 @@ class SeaweedDetailScreen extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
+        boxShadow: colors.panelShadow,
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.large),
         border: Border.all(color: colors.panelBorder),
@@ -231,7 +233,7 @@ class SeaweedDetailScreen extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: colors.selection,
+              color: colors.workspaceIcon,
               borderRadius: BorderRadius.circular(AppRadius.medium),
             ),
             child: Icon(icon, color: colors.primary, size: 23),

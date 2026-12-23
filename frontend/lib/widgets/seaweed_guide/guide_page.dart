@@ -86,7 +86,7 @@ class GuidePage extends StatelessWidget {
         Expanded(
           child: LayoutBuilder(
             builder: (context, bounds) {
-              return LandingBackground(
+              return LandingBackground.workspace(
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
