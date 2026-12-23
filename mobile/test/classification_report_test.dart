@@ -55,19 +55,24 @@ void main() {
         },
       });
       await tap('Classify guso');
-      expect(find.text('Image not verified'), findsOneWidget);
+      final heading = switch (status) {
+        'not_seaweed' => 'No seaweed detected',
+        'other_seaweed' => 'Unsupported seaweed',
+        _ => 'Image not verified',
+      };
+      expect(find.text(heading), findsOneWidget);
       expect(find.textContaining('cannot be saved to History'), findsOneWidget);
       expect(find.byType(ClassificationReport), findsNothing);
       expect(find.text('Save result'), findsNothing);
       expect(
         tester
-            .element(find.text('Image not verified'))
+            .element(find.text(heading))
             .read<ClassificationProvider>()
             .hasUnsavedResult,
         isFalse,
       );
       await tap('Choose another photo');
-      expect(find.text('Image not verified'), findsNothing);
+      expect(find.text(heading), findsNothing);
       expect(find.text('Take photo'), findsOneWidget);
       expect(api.saved, isNull);
       await tester.pumpWidget(const SizedBox());

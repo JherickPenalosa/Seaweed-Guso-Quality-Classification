@@ -168,9 +168,9 @@ class ClassificationScreenState extends State<ClassificationScreen> {
         if (!mounted) return;
         setState(() {
           _rejection = switch (status) {
-            'not_seaweed' => 'This photo does not appear to show seaweed.',
-            'other_seaweed' => 'This looks like a different type of seaweed. Only guso is supported.',
-            _ => 'We could not confirm that the photo shows guso.',
+            'not_seaweed' => 'No seaweed detected',
+            'other_seaweed' => 'Unsupported seaweed',
+            _ => 'Image not verified',
           };
         });
         context.read<ClassificationProvider>().setUnsavedResult(false);
@@ -716,9 +716,9 @@ class ClassificationScreenState extends State<ClassificationScreen> {
               child: _feedback(
                 color: AppColors.warning,
                 icon: Icons.warning_amber_rounded,
-                title: 'Image not verified',
+                title: _rejection!,
                 message:
-                    '$_rejection No grade was assigned, so this photo cannot be saved to History. Try a clear, well-lit close-up of guso.',
+                    'No grade was assigned, so this photo cannot be saved to History. Try a clear, well-lit close-up of guso.',
               ),
             ),
             const SizedBox(height: 12),
