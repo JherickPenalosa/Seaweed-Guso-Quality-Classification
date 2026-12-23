@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import 'landing_light.dart';
 
 class LandingHowItWorks extends StatelessWidget {
   const LandingHowItWorks({
@@ -39,7 +40,7 @@ class LandingHowItWorks extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: colors.isLight
-                  ? colors.mintBackground
+                  ? LandingLight.steps
                   : const [
                       Color(0xFF061A06),
                       Color(0xFF0B300B),
@@ -288,6 +289,8 @@ class _ProcessStepState extends State<_ProcessStep> {
           border: Border.all(
             color: _hovered
                 ? colors.primary.withValues(alpha: 0.95)
+                : colors.isLight
+                ? LandingLight.border
                 : colors.primary.withValues(alpha: 0.48),
             width: _hovered ? 1.5 : 1.1,
           ),
@@ -296,10 +299,10 @@ class _ProcessStepState extends State<_ProcessStep> {
             end: Alignment.bottomRight,
             colors: _hovered
                 ? colors.isLight
-                      ? colors.mintPanel.reversed.toList()
+                      ? LandingLight.hoverPanel
                       : const [Color(0xFF16480F), Color(0xFF0B2C08)]
                 : colors.isLight
-                ? colors.mintPanel
+                ? LandingLight.panel
                 : const [Color(0xFF10350C), Color(0xFF092507)],
           ),
           boxShadow: _hovered
@@ -310,6 +313,8 @@ class _ProcessStepState extends State<_ProcessStep> {
                     offset: const Offset(0, 10),
                   ),
                 ]
+              : colors.isLight
+              ? LandingLight.shadow
               : const [],
         ),
         child: Stack(
@@ -346,7 +351,7 @@ class _ProcessStepState extends State<_ProcessStep> {
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: colors.selection,
+                        color: colors.isLight ? LandingLight.iconFill : colors.selection,
                         borderRadius: BorderRadius.circular(AppRadius.medium),
                         border: Border.all(
                           color: colors.primary.withValues(alpha: 0.28),

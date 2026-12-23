@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import 'landing_light.dart';
 import '../seaweed_guide/guide_page.dart';
 import '../../data/seaweed_data.dart';
 import '../../models/seaweed_info.dart';
@@ -49,7 +50,7 @@ class LandingSeaweedGuidePreview extends StatelessWidget {
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
               colors: colors.isLight
-                  ? colors.mintBackground
+                  ? LandingLight.about
                   : const [
                       Color(0xFF061806),
                       Color(0xFF0B2F0B),
@@ -431,12 +432,14 @@ class _GusoInformationPanel extends StatelessWidget {
       padding: EdgeInsets.all(fillHeight ? 28 : 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.48)),
+        border: Border.all(
+          color: colors.isLight ? LandingLight.border : colors.primary.withValues(alpha: 0.48),
+        ),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: colors.isLight
-              ? colors.mintPanel
+              ? LandingLight.panel
               : const [Color(0xFF10350C), Color(0xFF092507)],
         ),
         boxShadow: [
@@ -784,7 +787,7 @@ class _FallbackPanel extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: colors.isLight
-              ? colors.mintPanel
+              ? LandingLight.panel
               : const [Color(0xFF10350C), Color(0xFF092507)],
         ),
       ),

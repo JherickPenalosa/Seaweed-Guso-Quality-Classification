@@ -46,7 +46,7 @@ class LandingFooter extends StatelessWidget {
         return Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: colors.isLight ? colors.sidebar : AppColors.sidebar,
+            color: colors.isLight ? const Color(0xFFE2F3E8) : AppColors.sidebar,
             border: Border(top: BorderSide(color: colors.panelBorder)),
           ),
           child: Center(

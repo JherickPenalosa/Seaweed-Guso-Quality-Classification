@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import 'landing_light.dart';
 import '../../data/seaweed_data.dart';
 import '../../models/seaweed_info.dart';
 
@@ -43,7 +44,7 @@ class LandingAbout extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: colors.isLight
-                  ? colors.mintBackground
+                  ? LandingLight.about
                   : const [
                       Color(0xFF071D07),
                       Color(0xFF0B2F0B),
@@ -487,6 +488,8 @@ class _FeatureCardState extends State<_FeatureCard> {
           border: Border.all(
             color: _hovered
                 ? colors.primary.withValues(alpha: 0.9)
+                : colors.isLight
+                ? LandingLight.border
                 : colors.muted.withValues(alpha: 0.48),
             width: 1,
           ),
@@ -495,10 +498,10 @@ class _FeatureCardState extends State<_FeatureCard> {
             end: Alignment.bottomRight,
             colors: _hovered
                 ? colors.isLight
-                      ? colors.mintPanel.reversed.toList()
+                      ? LandingLight.hoverPanel
                       : const [Color(0xFF123A0F), Color(0xFF0A2508)]
                 : colors.isLight
-                ? colors.mintPanel
+                ? LandingLight.panel
                 : const [Color(0xFF0D2B09), Color(0xFF082006)],
           ),
           boxShadow: _hovered
@@ -509,6 +512,8 @@ class _FeatureCardState extends State<_FeatureCard> {
                     offset: const Offset(0, 8),
                   ),
                 ]
+              : colors.isLight
+              ? LandingLight.shadow
               : const [],
         ),
         child: Stack(
@@ -530,7 +535,7 @@ class _FeatureCardState extends State<_FeatureCard> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: colors.selection,
+                    color: colors.isLight ? LandingLight.iconFill : colors.selection,
                     borderRadius: BorderRadius.circular(AppRadius.medium),
                   ),
                   child: Icon(widget.icon, color: colors.primary, size: 26),
