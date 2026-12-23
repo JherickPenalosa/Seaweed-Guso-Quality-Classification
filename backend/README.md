@@ -47,3 +47,28 @@ You should see the logging printed in the first terminal:
 2021-05-06T15:47:04.620417  0:00:00.000158 GET     [200] /
 2021-05-06T15:47:08.392928  0:00:00.001216 GET     [200] /echo/I_love_Dart
 ```
+
+## Image screening
+
+The default `GUSO_SCREENING_MODE=combined` requires CLIP to accept seaweed
+as the main subject. It then compares CLIP target cues with MobileNetV3 Small
+from `model_archive/species_mobilenetv3_best.pth`. Include this checkpoint
+when deploying. Agreement on guso allows MobileNetV3 Large to grade quality.
+A Kappaphycus score of at least 0.95 can resolve an uncertain target check.
+If the top species score is below 0.50, both CLIP views must pass the stronger
+guso criteria in `_combined_status` to override a competing prediction.
+These provisional thresholds do not guarantee correct identification.
+A rejected photo gets no grade or draft. A screening model failure returns
+HTTP 503. To restore the earlier CLIP-only screening, set
+`GUSO_SCREENING_MODE=clip_only` in `backend/.env` and restart FastAPI.
+
+The species score is a screening signal. It does not establish species identity.
+The existing confidence field still refers to quality. Uvicorn info logs show
+which stages ran, linked by a request ID.
+
+From the backend directory with the virtual environment active, run
+`python -m unittest discover -s tests` for regression tests or
+`python -m tools.audit_screening` for a comparison using the Guide photos and
+`dataset/species/validation`. The comparison requires local model weights and
+CLIP assets. It measures screening on those samples only. Evaluating grade
+accuracy requires separate photos with known quality grades.
