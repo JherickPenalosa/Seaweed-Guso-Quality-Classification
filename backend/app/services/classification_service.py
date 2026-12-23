@@ -7,8 +7,9 @@ Pipeline:
     3. A third CLIP check compares target Guso against Lato,
        plus a safeguard for other seaweed descriptions
        (experimental heuristic; NOT species verification).
-    4. MobileNetV3 Large predicts Fresh / Regular / Poor.
-    5. FastAPI stores the classification and original image in PostgreSQL.
+    4. In combined mode, MobileNetV3 Small screens for Kappaphycus.
+    5. MobileNetV3 Large predicts Fresh / Regular / Poor.
+    6. FastAPI stores the classification and original image in PostgreSQL.
 
 Supported quality model variants:
     updated - Previously integrated quality checkpoint.
@@ -31,6 +32,8 @@ from fastapi.encoders import jsonable_encoder
 from PIL import Image
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
+from app.ml.species_screen import TARGET, screen_species
 from app.ml.quality_model_loader import QUALITY_MODEL_VARIANT
 from app.ml.quality_predictor import predict_quality
 from app.processing.feature_extraction import extract_image_features
@@ -47,7 +50,7 @@ logger = logging.getLogger(__name__)
 CLIP_DEBUG_APP_MESSAGE = False
 CLIP_DEBUG_BUILD = "guso-quality-variation-prompts-v2"
 
-TARGET_SPECIES = "KAPPAPHYCUS"
+TARGET_SPECIES = TARGET
 QUALITY_MODEL_NAME = "mobilenet_v3_large_quality"
 CHECKER_MODEL_NAME = "openai/clip-vit-base-patch32"
 
@@ -724,6 +727,7 @@ def check_image_eligibility(image: Image.Image) -> dict:
     # Stage 3: being seaweed is insufficient for gUSo. Compare appearance
     # against common non-target seaweeds, especially Lato/Caulerpa. This is
     # conservative screening, NOT independent species identification.
+    target = None
     if status == "eligible":
         target = _check_target_guso_appearance(rgb_image, processor, model)
         logger.warning(
@@ -748,6 +752,7 @@ def check_image_eligibility(image: Image.Image) -> dict:
 
     return {
         "status": status,
+        "target_check": target,
         "margin": round(margin, 3),
         "scores": scores,
         # Only consumed by the rejection message in local debug builds.
@@ -755,10 +760,36 @@ def check_image_eligibility(image: Image.Image) -> dict:
     }
 
 
+def _combined_status(clip_status, target, scores):
+    """Resolve target disagreement only after both seaweed checks pass."""
+    confidence = scores["species_confidence"]
+    if scores["species_prediction"] == TARGET_SPECIES:
+        if clip_status == "eligible" or (target and confidence >= 0.95):
+            return "eligible"
+        return "uncertain"
+
+    # A split species vote is weak evidence. Require both CLIP views to
+    # favor guso over lato and be competitive with other seaweed prompts.
+    if confidence < 0.50:
+        if (
+            clip_status == "eligible" and target
+            and min(target["full_gap"], target["center_gap"]) >= 1.0
+            and min(target["full_other_gap"], target["center_other_gap"]) >= -0.5
+        ):
+            return "eligible"
+        return "uncertain"
+    return "other_seaweed"
+
+
 def _unverified_result(status: str, diagnostics: str = "") -> dict:
     """Return a response without producing a quality prediction."""
 
-    if status == "not_seaweed":
+    if status == "other_seaweed":
+        message = (
+            "This looks like a different type of seaweed. Only guso "
+            "(Kappaphycus) is supported. Try a clear close-up of guso."
+        )
+    elif status == "not_seaweed":
         message = (
             "This image does not appear to contain seaweed. "
             "Please upload a clear photo of KAPPAPHYCUS (guso)."
@@ -842,12 +873,33 @@ def classify_image(
         eligibility["margin"],
     )
 
-    # Do not produce a quality result for rejected/uncertain images.
-    if eligibility["status"] != "eligible":
+    combined = settings.GUSO_SCREENING_MODE == "combined"
+    # Only the final target comparison can be reconsidered.
+    target = eligibility.get("target_check")
+    review_target = combined and eligibility["status"] == "uncertain" and target is not None
+    if eligibility["status"] != "eligible" and not review_target:
         return _unverified_result(
             eligibility["status"],
             eligibility.get("diagnostics", ""),
         )
+
+    species_scores = {}
+    if combined:
+        try:
+            species_scores = screen_species(image)
+        except Exception as exc:
+            logger.exception("Species screening failed")
+            raise HTTPException(
+                status_code=503,
+                detail="Species screening is unavailable. No classification was saved.",
+            ) from exc
+        status = _combined_status(eligibility["status"], target, species_scores)
+        if status != "eligible":
+            return {
+                **_unverified_result(status),
+                **species_scores,
+                "model_name": "mobilenet_v3_small_species_screen",
+            }
 
     # The selected MobileNetV3 checkpoint predicts quality only.
     quality_prediction = predict_quality(image_bytes)
@@ -928,6 +980,7 @@ def classify_image(
         "visual_texture": visual_texture,
         "image_features": image_features,
 
+        **species_scores,
         "species_verified": False,
         "species_source": "user_supplied_target_species",
         "confidence_type": "quality",

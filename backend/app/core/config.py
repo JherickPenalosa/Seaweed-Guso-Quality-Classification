@@ -1,4 +1,6 @@
 
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,6 +10,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str
 
     MODEL_PATH: str = "app/ml/weights/species_mobilenetv3_best.pth"
+
+    GUSO_SCREENING_MODE: Literal["combined", "clip_only"] = "combined"
 
     MAX_IMAGE_SIZE: int = 5 * 1024 * 1024
 

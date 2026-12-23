@@ -6,6 +6,10 @@ from pydantic import BaseModel
 class ClassificationResult(BaseModel):
     classification_id: Optional[int] = None
     species: Optional[str] = None
+    eligibility_status: Optional[str] = None
+    species_prediction: Optional[str] = None
+    species_confidence: Optional[float] = None
+    species_verified: bool = False
     confidence: float
     confidence_percentage: float
     model_name: str
