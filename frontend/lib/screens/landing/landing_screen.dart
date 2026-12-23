@@ -248,7 +248,16 @@ class _LandingScreenState extends State<LandingScreen> {
         return Container(
           height: _navbarHeight,
           decoration: BoxDecoration(
-            color: colors.canvas,
+            color: colors.isLight ? Colors.white : colors.canvas,
+            boxShadow: colors.isLight
+                ? const [
+                    BoxShadow(
+                      color: Color(0x10124D30),
+                      offset: Offset(0, 3),
+                      blurRadius: 14,
+                    ),
+                  ]
+                : null,
             border: Border(
               bottom: BorderSide(
                 color: colors.panelBorder.withValues(alpha: 0.55),

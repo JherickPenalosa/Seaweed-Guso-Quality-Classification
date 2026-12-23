@@ -17,6 +17,15 @@ const _shadow = BoxShadow(
   offset: Offset(0, 20),
 );
 
+BoxShadow _deviceShadow(BuildContext context) =>
+    Theme.of(context).colorScheme.isLight
+        ? const BoxShadow(
+            color: Color(0x40123524),
+            blurRadius: 26,
+            offset: Offset(0, 14),
+          )
+        : _shadow;
+
 /// Static, anonymous examples based on the current web and mobile interfaces.
 class LandingDevicePreview extends StatelessWidget {
   const LandingDevicePreview({super.key});
@@ -60,7 +69,7 @@ class LandingDevicePreview extends StatelessWidget {
                           top: Radius.circular(3),
                           bottom: Radius.circular(18),
                         ),
-                        boxShadow: [_shadow],
+                        boxShadow: [_deviceShadow(context)],
                       ),
                       child: Align(
                         alignment: Alignment.topCenter,
@@ -117,7 +126,7 @@ class _Frame extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: _metal,
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: const [_shadow],
+        boxShadow: [_deviceShadow(context)],
       ),
       child: Container(
         padding: EdgeInsets.all(inset),

@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import 'landing_light.dart';
 
 class LandingBackground extends StatelessWidget {
-  const LandingBackground({super.key, required this.child});
+  const LandingBackground({super.key, required this.child, this.lightGradient});
+  const LandingBackground.workspace({super.key, required this.child})
+    : lightGradient = LandingLight.hero;
+
   final Widget child;
+  final List<Color>? lightGradient;
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +19,7 @@ class LandingBackground extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: Theme.of(context).brightness == Brightness.light
-              ? Theme.of(context).colorScheme.mintBackground
+              ? lightGradient ?? Theme.of(context).colorScheme.mintBackground
               : const [Color(0xFF061A06), Color(0xFF0B300B), Color(0xFF051505)],
           stops: const [0.0, 0.52, 1.0],
         ),

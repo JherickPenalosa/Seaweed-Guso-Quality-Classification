@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import 'landing_light.dart';
 import 'landing_background.dart';
 import 'landing_device_preview.dart';
 
@@ -40,6 +41,7 @@ class LandingHero extends StatelessWidget {
         return SizedBox(
           width: double.infinity,
           child: LandingBackground(
+            lightGradient: LandingLight.hero,
             child: Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: maxContentWidth),
@@ -134,9 +136,9 @@ class _HeroContent extends StatelessWidget {
                   child: Text(
                     'AI-powered seaweed assessment',
                     style: TextStyle(
-                      color: colors.description,
+                      color: colors.isLight ? colors.primary : colors.description,
                       fontSize: 16,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: colors.isLight ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
                 ),
