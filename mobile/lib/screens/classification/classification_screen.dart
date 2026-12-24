@@ -16,6 +16,35 @@ import '../../services/mobile_auth_service.dart';
 import '../../services/mobile_classification_api_service.dart';
 import '../../widgets/classification_report.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/settings_provider.dart';
+
+extension _PhotoPalette on ColorScheme {
+  bool get light => brightness == Brightness.light;
+  Color get ink => light ? onSurface : Colors.white;
+  Color get muted => light ? onSurfaceVariant : AppColors.textSecondary;
+  Color get panel => light ? surface : AppColors.surfaceDark;
+  Color get edge => light ? outlineVariant : AppColors.borderLight;
+  List<BoxShadow>? get depth => light
+      ? const [
+          BoxShadow(
+            color: Color(0x15124D30),
+            blurRadius: 22,
+            offset: Offset(0, 7),
+          ),
+        ]
+      : null;
+}
+
+final _classifyLight = AppTheme.lightTheme.copyWith(
+  elevatedButtonTheme: ElevatedButtonThemeData(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: AppTheme.lightTheme.colorScheme.primary,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+    ),
+  ),
+);
 
 class ClassificationScreen extends StatefulWidget {
   const ClassificationScreen({
@@ -349,9 +378,21 @@ class ClassificationScreenState extends State<ClassificationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final light = context.select<SettingsProvider, bool>((s) => s.lightMode);
+    return Theme(
+      data: light ? _classifyLight : Theme.of(context),
+      child: Builder(builder: _page),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.light
+          ? AppTheme.mintBackground.first
+          : AppColors.background,
       body: GusoBackground(
+        light: colors.light,
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           child: Column(
@@ -380,9 +421,12 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                 if (_saveError != null || _isSaved) ...[
                   const SizedBox(height: 12),
                   _feedback(
+                    context,
                     key: _saveFeedbackKey,
                     color: _isSaved
-                        ? AppColors.primary
+                        ? colors.primary
+                        : colors.light
+                        ? colors.error
                         : const Color(0xFFFFB4AB),
                     icon: _isSaved
                         ? Icons.check_circle_outline
@@ -406,32 +450,29 @@ class ClassificationScreenState extends State<ClassificationScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final firstName = context.watch<AuthProvider>().firstName;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           firstName.isEmpty ? 'Welcome back' : 'Welcome back, $firstName',
-          style: const TextStyle(
-            color: AppColors.primary,
+          style: TextStyle(
+            color: colors.primary,
             fontWeight: FontWeight.w600,
             fontSize: 16,
           ),
         ),
         const SizedBox(height: 6),
-        const Row(
+        Row(
           children: [
-            Icon(
-              Icons.image_search_rounded,
-              color: AppColors.primary,
-              size: 28,
-            ),
+            Icon(Icons.image_search_rounded, color: colors.primary, size: 28),
             SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Classify guso quality',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: colors.ink,
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -.6,
@@ -441,13 +482,9 @@ class ClassificationScreenState extends State<ClassificationScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Take or upload a clear photo of your guso to check its quality.',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 15,
-            height: 1.4,
-          ),
+          style: TextStyle(color: colors.muted, fontSize: 15, height: 1.4),
         ),
       ],
     );
@@ -456,10 +493,15 @@ class ClassificationScreenState extends State<ClassificationScreen> {
   // Carousel Feature Section
 
   Widget _buildCarouselSection(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.large),
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.large),
+            boxShadow: colors.depth,
+          ),
           child: AspectRatio(
             aspectRatio: 1600 / 700,
             child: PageView.builder(
@@ -477,20 +519,26 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
-                      color: AppColors.surfaceDark,
-                      child: const Center(
+                      color: colors.panel,
+                      child: Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
                               Icons.image_not_supported_outlined,
-                              color: AppColors.textMuted,
+                              color: (colors.light
+                                  ? colors.onSurfaceVariant
+                                  : AppColors.textMuted),
                               size: 34,
                             ),
                             SizedBox(height: AppSpacing.sm),
                             Text(
                               'Carousel image unavailable',
-                              style: TextStyle(color: AppColors.textMuted),
+                              style: TextStyle(
+                                color: (colors.light
+                                    ? colors.onSurfaceVariant
+                                    : AppColors.textMuted),
+                              ),
                             ),
                           ],
                         ),
@@ -516,7 +564,11 @@ class ClassificationScreenState extends State<ClassificationScreen> {
               width: isActive ? 18 : 7,
               height: 7,
               decoration: BoxDecoration(
-                color: isActive ? AppColors.primary : AppColors.borderLight,
+                color: isActive
+                    ? colors.primary
+                    : (colors.light
+                          ? const Color(0xFF92B49A)
+                          : AppColors.borderLight),
                 borderRadius: BorderRadius.circular(999),
               ),
             );
@@ -526,13 +578,14 @@ class ClassificationScreenState extends State<ClassificationScreen> {
     );
   }
 
-  Widget _pickerIcon(ImageSource source, IconData icon) {
+  Widget _pickerIcon(BuildContext context, ImageSource source, IconData icon) {
+    final colors = Theme.of(context).colorScheme;
     if (_pickingSource != source) return Icon(icon, size: 20);
     return SizedBox.square(
       dimension: 20,
       child: CircularProgressIndicator(
         strokeWidth: 2,
-        color: AppColors.primary,
+        color: colors.primary,
         semanticsLabel: source == ImageSource.camera
             ? 'Opening camera'
             : 'Opening gallery',
@@ -541,6 +594,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
   }
 
   Widget _buildUploadCard(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.medium),
     );
@@ -548,39 +602,46 @@ class ClassificationScreenState extends State<ClassificationScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
+        color: colors.panel,
+        boxShadow: colors.depth,
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-        border: Border.all(color: AppColors.primary.withValues(alpha: .38)),
+        border: Border.all(
+          color: colors.light
+              ? colors.outlineVariant
+              : colors.primary.withValues(alpha: .38),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(
+          Center(
             child: CircleAvatar(
               radius: 24,
-              backgroundColor: AppColors.primaryDark,
+              backgroundColor: (colors.light
+                  ? colors.primaryContainer
+                  : AppColors.primaryDark),
               child: Icon(
                 Icons.add_photo_alternate_outlined,
-                color: AppColors.primary,
+                color: colors.primary,
                 size: 26,
               ),
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Upload a guso photo',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white,
+              color: colors.ink,
               fontSize: 19,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'PNG, JPG or JPEG',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: colors.muted),
           ),
           const SizedBox(height: 18),
           ElevatedButton.icon(
@@ -590,7 +651,11 @@ class ClassificationScreenState extends State<ClassificationScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
             ),
             onPressed: _isPickingImage ? null : takePhoto,
-            icon: _pickerIcon(ImageSource.camera, Icons.photo_camera_outlined),
+            icon: _pickerIcon(
+              context,
+              ImageSource.camera,
+              Icons.photo_camera_outlined,
+            ),
             label: const Text('Take photo'),
           ),
           const SizedBox(height: 12),
@@ -598,14 +663,19 @@ class ClassificationScreenState extends State<ClassificationScreen> {
             style: OutlinedButton.styleFrom(
               minimumSize: size,
               shape: shape,
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: AppColors.textMuted),
+              foregroundColor: colors.ink,
+              side: BorderSide(
+                color: (colors.light
+                    ? colors.onSurfaceVariant
+                    : AppColors.textMuted),
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
             ),
             onPressed: _isPickingImage
                 ? null
                 : () => _pickImage(ImageSource.gallery),
             icon: _pickerIcon(
+              context,
               ImageSource.gallery,
               Icons.photo_library_outlined,
             ),
@@ -620,6 +690,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
   }
 
   Widget _buildSelectedImageCard(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final busy = _isPickingImage || _isClassifying || _isSaving;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.medium),
@@ -628,31 +699,40 @@ class ClassificationScreenState extends State<ClassificationScreen> {
       shape: shape,
       minimumSize: const Size(0, 52),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-      foregroundColor: Colors.white,
-      side: const BorderSide(color: AppColors.borderLight),
+      foregroundColor: colors.ink,
+      side: BorderSide(
+        color: colors.light ? colors.outline : AppColors.borderLight,
+      ),
     );
     final change = OutlinedButton.icon(
       style: secondary,
       onPressed: busy ? null : () => _pickImage(ImageSource.gallery),
-      icon: _pickerIcon(ImageSource.gallery, Icons.swap_horiz_rounded),
+      icon: _pickerIcon(context, ImageSource.gallery, Icons.swap_horiz_rounded),
       label: const Text('Change'),
     );
     final remove = OutlinedButton.icon(
       style: secondary.copyWith(
         foregroundColor: busy
             ? null
-            : const WidgetStatePropertyAll(Color(0xFFFFA49A)),
+            : WidgetStatePropertyAll(
+                colors.light ? colors.error : const Color(0xFFFFA49A),
+              ),
       ),
       onPressed: busy ? null : _uploadNext,
-      icon: const Icon(Icons.delete_outline, size: 20),
+      icon: Icon(Icons.delete_outline, size: 20),
       label: const Text('Remove'),
     );
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
+        color: colors.panel,
+        boxShadow: colors.depth,
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-        border: Border.all(color: AppColors.primary.withValues(alpha: .38)),
+        border: Border.all(
+          color: colors.light
+              ? colors.outlineVariant
+              : colors.primary.withValues(alpha: .38),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -665,13 +745,15 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                 fit: StackFit.expand,
                 children: [
                   ColoredBox(
-                    color: Colors.black38,
+                    color: colors.light
+                        ? const Color(0xFFF1F7F2)
+                        : Colors.black38,
                     child: Image.file(
                       File(_selectedImage!.path),
                       fit: BoxFit.contain,
                       semanticLabel: 'Selected photo',
                       errorBuilder: (_, _, _) =>
-                          const Center(child: Text('Unable to display image')),
+                          Center(child: Text('Unable to display image')),
                     ),
                   ),
                   if (_isClassifying)
@@ -714,11 +796,13 @@ class ClassificationScreenState extends State<ClassificationScreen> {
             KeyedSubtree(
               key: _warningKey,
               child: _feedback(
-                color: AppColors.warning,
+                context,
+                color: colors.light
+                    ? const Color(0xFF805300)
+                    : AppColors.warning,
                 icon: Icons.warning_amber_rounded,
                 title: _rejection!,
-                message:
-                    'No grade was assigned, so this photo cannot be saved to History. Try a clear, well-lit close-up of guso.',
+                message: 'No grade was assigned, so this photo cannot be saved to History. Try a clear, well-lit close-up of guso.',
               ),
             ),
             const SizedBox(height: 12),
@@ -728,7 +812,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                 minimumSize: const Size(0, 52),
               ),
               onPressed: busy ? null : _uploadNext,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
+              icon: Icon(Icons.add_photo_alternate_outlined),
               label: const Text(
                 'Choose another photo',
                 textAlign: TextAlign.center,
@@ -738,19 +822,15 @@ class ClassificationScreenState extends State<ClassificationScreen> {
             if (!_isClassifying &&
                 _result == null &&
                 _classificationError == null) ...[
-              const Row(
+              Row(
                 children: [
-                  Icon(
-                    Icons.image_outlined,
-                    color: AppColors.primary,
-                    size: 20,
-                  ),
+                  Icon(Icons.image_outlined, color: colors.primary, size: 20),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Ready for classification',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: colors.ink,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -788,7 +868,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                   minimumSize: const Size(0, 52),
                 ),
                 onPressed: busy ? null : _classifyImage,
-                icon: const Icon(Icons.auto_awesome_outlined, size: 20),
+                icon: Icon(Icons.auto_awesome_outlined, size: 20),
                 label: const Text('Classify guso'),
               ),
             ],
@@ -798,7 +878,8 @@ class ClassificationScreenState extends State<ClassificationScreen> {
     );
   }
 
-  Widget _feedback({
+  Widget _feedback(
+    BuildContext context, {
     Key? key,
     required Color color,
     required IconData icon,
@@ -836,7 +917,10 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                     const SizedBox(height: 6),
                     Text(
                       message,
-                      style: const TextStyle(color: Colors.white, height: 1.45),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.ink,
+                        height: 1.45,
+                      ),
                     ),
                   ],
                 ],
@@ -862,7 +946,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
         padding: padding,
       ),
       onPressed: busy ? null : _uploadNext,
-      icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+      icon: Icon(Icons.add_photo_alternate_outlined, size: 18),
       label: const Text('Upload next', textAlign: TextAlign.center),
     );
     final save = ElevatedButton.icon(
@@ -916,24 +1000,26 @@ class ClassificationScreenState extends State<ClassificationScreen> {
   }
 
   Widget _buildErrorCard(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
+        color: colors.panel,
+        boxShadow: colors.depth,
         borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: AppColors.error),
+        border: Border.all(color: colors.error),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: AppColors.error),
+          Icon(Icons.error_outline, color: colors.error),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               _classificationError!,
               style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.textPrimary),
+                  ?.copyWith(color: colors.ink),
             ),
           ),
         ],
@@ -942,30 +1028,28 @@ class ClassificationScreenState extends State<ClassificationScreen> {
   }
 
   Widget _buildInstructionCard(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
+        color: colors.panel,
+        boxShadow: colors.depth,
         borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: colors.edge),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.lightbulb_outline,
-                color: AppColors.primary,
-                size: 21,
-              ),
+              Icon(Icons.lightbulb_outline, color: colors.primary, size: 21),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   'For better results',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.textPrimary,
+                    color: colors.ink,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -987,19 +1071,20 @@ class ClassificationScreenState extends State<ClassificationScreen> {
   }
 
   Widget _buildTip(BuildContext context, String text) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 5),
-          child: Icon(Icons.circle, color: AppColors.primary, size: 6),
+          child: Icon(Icons.circle, color: colors.primary, size: 6),
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
             text,
             style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: AppColors.textSecondary, height: 1.5),
+                ?.copyWith(color: colors.muted, height: 1.5),
           ),
         ),
       ],
