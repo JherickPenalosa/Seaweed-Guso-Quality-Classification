@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../widgets/seaweed_guide/guide_theme.dart';
 import '../../data/seaweed_data.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/guso_background.dart';
@@ -29,29 +30,29 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => GuideTheme(builder: _page);
+
+  Widget _page(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final items = SeaweedData.seaweeds
         .where((entry) => entry.matchesSearch(_search.text, _language))
         .toList();
     return Scaffold(
       body: GusoBackground(
+        light: colors.isLight,
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(
-                  Icons.menu_book_rounded,
-                  color: AppColors.primary,
-                  size: 28,
-                ),
+                Icon(Icons.menu_book_rounded, color: colors.primary, size: 28),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Seaweed Guide',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: colors.heading,
                       fontWeight: FontWeight.bold,
                       fontSize: 28,
                       letterSpacing: -.6,
@@ -61,12 +62,12 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Explore seaweeds by name, appearance, habitat, and common uses.',
               style: TextStyle(
                 fontSize: 15,
                 height: 1.45,
-                color: AppColors.textSecondary,
+                color: colors.description,
               ),
             ),
             const SizedBox(height: 20),
@@ -109,8 +110,8 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
                 liveRegion: true,
                 child: Text(
                   items.length == 1 ? '1 entry' : '${items.length} entries',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.description,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

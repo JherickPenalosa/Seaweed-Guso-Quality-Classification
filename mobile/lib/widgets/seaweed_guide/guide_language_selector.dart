@@ -13,6 +13,7 @@ class GuideLanguageSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Wrap(
       spacing: 6,
       runSpacing: 4,
@@ -25,16 +26,14 @@ class GuideLanguageSelector extends StatelessWidget {
             labelStyle: TextStyle(
               fontSize: 14,
               color: language == option
-                  ? AppColors.background
-                  : AppColors.textPrimary,
+                  ? (colors.isLight ? colors.onPrimary : AppColors.background)
+                  : colors.heading,
               fontWeight: FontWeight.w600,
             ),
-            selectedColor: AppColors.primary,
-            backgroundColor: AppColors.surfaceDark,
+            selectedColor: colors.primary,
+            backgroundColor: colors.inset,
             side: BorderSide(
-              color: language == option
-                  ? AppColors.primary
-                  : AppColors.borderLight,
+              color: language == option ? colors.primary : colors.panelBorder,
             ),
             shape: const StadiumBorder(),
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
