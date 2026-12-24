@@ -79,6 +79,12 @@ void main() {
     });
   }
 
+  for (final light in [false, true]) {
+    group(light ? 'Light reports' : 'Dark reports', () => _reportTests(light));
+  }
+}
+
+void _reportTests(bool light) {
   testWidgets(
     'Live and stored reports show matching values and respect preferences',
     (tester) async {
@@ -115,7 +121,7 @@ void main() {
       };
       final picker = TestPicker();
       final api = ReportApi();
-      await tester.pumpWidget(dashboard(picker, api: api));
+      await tester.pumpWidget(dashboard(picker, api: api, light: light));
       Future<void> tap(String text) async {
         final target = find.text(text);
         await tester.ensureVisible(target);
@@ -129,6 +135,10 @@ void main() {
       api.result.complete({'result': analysis});
       await tap('Classify guso');
       Future<void> checkReport() async {
+        expect(
+          tester.widget<Text>(find.text('Fresh')).style!.color,
+          ClassificationReport.gradeColor('Fresh', light: light),
+        );
         for (final text in [
           'Fresh',
           'KAPPAPHYCUS',
@@ -177,7 +187,7 @@ void main() {
       expect(api.saved, 17);
       await tester.pumpWidget(
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(),
+          create: (_) => SettingsProvider(lightMode: light),
           child: MaterialApp(
             home: HistoryDetailScreen(
               record: ClassificationRecord(
@@ -199,7 +209,7 @@ void main() {
   testWidgets('Older records omit missing scores and graphs', (tester) async {
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(),
+        create: (_) => SettingsProvider(lightMode: light),
         child: MaterialApp(
           home: Scaffold(
             body: ClassificationReport(
@@ -211,7 +221,10 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Regular'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Regular')).style!.color,
+      ClassificationReport.gradeColor('Regular', light: light),
+    );
     expect(find.textContaining('No image measurements'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });

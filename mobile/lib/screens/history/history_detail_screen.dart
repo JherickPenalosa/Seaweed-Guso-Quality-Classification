@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../providers/settings_provider.dart';
 import 'history_date.dart';
 import '../../widgets/guso_background.dart';
 
@@ -16,15 +19,25 @@ class HistoryDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final light = context.select<SettingsProvider, bool>((s) => s.lightMode);
+    return Theme(
+      data: light ? AppTheme.lightTheme : Theme.of(context),
+      child: Builder(builder: (context) => _page(context, light)),
+    );
+  }
+
+  Widget _page(BuildContext context, bool light) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: light ? colors.surface : AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.surfaceDark,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: light ? colors.surface : AppColors.surfaceDark,
+        foregroundColor: light ? colors.onSurface : AppColors.textPrimary,
         elevation: 0,
         title: const Text('Saved result'),
       ),
       body: GusoBackground(
+        light: light,
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           child: Column(
@@ -32,8 +45,8 @@ class HistoryDetailScreen extends StatelessWidget {
             children: [
               Text(
                 'Record #${record.id}',
-                style: const TextStyle(
-                  color: AppColors.primary,
+                style: TextStyle(
+                  color: light ? colors.primary : AppColors.primary,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -41,10 +54,14 @@ class HistoryDetailScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 historyDate(context, record.createdAt),
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(
+                  color: light
+                      ? colors.onSurfaceVariant
+                      : AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 16),
-              _buildImage(),
+              _buildImage(light, colors),
               const SizedBox(height: AppSpacing.lg),
               ClassificationReport(result: record.result),
               const SizedBox(height: AppSpacing.lg),
@@ -55,7 +72,11 @@ class HistoryDetailScreen extends StatelessWidget {
                   children: [
                     SelectableText(
                       record.imagePath,
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(
+                        color: light
+                            ? colors.onSurfaceVariant
+                            : AppColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -66,7 +87,7 @@ class HistoryDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildImage() {
+  Widget _buildImage(bool light, ColorScheme colors) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.large),
       child: AspectRatio(
@@ -77,20 +98,26 @@ class HistoryDetailScreen extends StatelessWidget {
           fit: BoxFit.contain,
           errorBuilder: (context, error, stackTrace) {
             return Container(
-              color: AppColors.surfaceDark,
-              child: const Center(
+              color: light ? colors.surface : AppColors.surfaceDark,
+              child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.broken_image_outlined,
-                      color: AppColors.textMuted,
+                      color: light
+                          ? colors.onSurfaceVariant
+                          : AppColors.textMuted,
                       size: 52,
                     ),
                     SizedBox(height: AppSpacing.sm),
                     Text(
                       'Image unavailable',
-                      style: TextStyle(color: AppColors.textMuted),
+                      style: TextStyle(
+                        color: light
+                            ? colors.onSurfaceVariant
+                            : AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),

@@ -10,18 +10,52 @@ class ClassificationReport extends StatelessWidget {
   const ClassificationReport({super.key, required this.result});
   final ClassificationResult result;
 
-  static Color gradeColor(String? grade) => switch (grade?.toLowerCase()) {
-    'fresh' => AppColors.primary,
-    'regular' => AppColors.warning,
-    'poor' => const Color(0xFFFF8888),
-    _ => Colors.white,
-  };
+  static Color gradeColor(String? grade, {bool light = false}) =>
+      switch (grade?.toLowerCase()) {
+        'fresh' => light ? const Color(0xFF197333) : AppColors.primary,
+        'regular' => light ? const Color(0xFF805300) : AppColors.warning,
+        'poor' => light ? const Color(0xFFAB2727) : const Color(0xFFFF8888),
+        _ => light ? AppTheme.lightTheme.colorScheme.onSurface : Colors.white,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final light = context.select<SettingsProvider, bool>((s) => s.lightMode);
+    return Theme(
+      data: light ? AppTheme.lightTheme : Theme.of(context),
+      child: _ReportContent(result, light),
+    );
+  }
+}
+
+class _ReportContent extends StatelessWidget {
+  const _ReportContent(this.result, this.light);
+  final ClassificationResult result;
+  final bool light;
+
+  ColorScheme get _palette => AppTheme.lightTheme.colorScheme;
+  Color get _ink => light ? _palette.onSurface : Colors.white;
+  Color get _muted =>
+      light ? _palette.onSurfaceVariant : AppColors.textSecondary;
+  Color get _surface => light ? _palette.surface : AppColors.surface;
+  Color get _inset => light ? const Color(0xFFF4FAF5) : AppColors.surfaceDark;
+  Color get _edge => light ? _palette.outlineVariant : AppColors.borderLight;
+  Color get _primary => light ? _palette.primary : AppColors.primary;
+  List<BoxShadow>? get _shadow => light
+      ? const [
+          BoxShadow(
+            color: Color(0x15124D30),
+            blurRadius: 22,
+            offset: Offset(0, 7),
+          ),
+        ]
+      : null;
 
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
     final grade = result.qualityGrade;
-    final accent = gradeColor(grade);
+    final accent = ClassificationReport.gradeColor(grade, light: light);
     final seaweed = SeaweedData.findByClassificationLabel(result.species);
     final knownTarget =
         result.species != 'Unknown' && result.species != 'Species not verified';
@@ -31,16 +65,27 @@ class ClassificationReport extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: _surface,
+            gradient: light
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      _surface,
+                      Color.alphaBlend(accent.withValues(alpha: .09), _surface),
+                    ],
+                  )
+                : null,
+            boxShadow: _shadow,
             borderRadius: BorderRadius.circular(AppRadius.large),
             border: Border.all(color: accent.withValues(alpha: .5)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Quality grade',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 15),
+                style: TextStyle(color: _muted, fontSize: 15),
               ),
               const SizedBox(height: 4),
               Text(
@@ -57,16 +102,16 @@ class ClassificationReport extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   'Model confidence  ${result.formattedConfidence}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
                   value: (result.confidencePercentage / 100).clamp(0.0, 1.0),
                   color: accent,
-                  backgroundColor: AppColors.borderLight,
+                  backgroundColor: light
+                      ? accent.withValues(alpha: .14)
+                      : _edge,
+                  semanticsLabel: 'Model confidence',
                   minHeight: 7,
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -97,18 +142,18 @@ class ClassificationReport extends StatelessWidget {
         if (result.hasSavedImageMeasurements)
           _measurements(context, settings.showImageQuality)
         else
-          const Text(
+          Text(
             'No image measurements are available for this result.',
-            style: TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: _muted),
           ),
         if (seaweed != null || result.modelName != null) ...[
           const SizedBox(height: 12),
           ExpansionTile(
-            title: const Text('About this assessment'),
-            textColor: AppColors.primary,
-            iconColor: AppColors.primary,
-            collapsedBackgroundColor: AppColors.surfaceDark,
-            backgroundColor: AppColors.surfaceDark,
+            title: Text('About this assessment'),
+            textColor: _primary,
+            iconColor: _primary,
+            collapsedBackgroundColor: _inset,
+            backgroundColor: _inset,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
@@ -118,9 +163,9 @@ class ClassificationReport extends StatelessWidget {
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'The model assesses quality. It does not identify the species.',
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: _muted),
               ),
               if (seaweed != null) ...[
                 _detail('Common name', seaweed.englishName),
@@ -139,8 +184,9 @@ class ClassificationReport extends StatelessWidget {
   Widget _panel(String title, List<Widget> children) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: AppColors.surface,
-      border: Border.all(color: AppColors.borderLight),
+      color: _surface,
+      boxShadow: _shadow,
+      border: Border.all(color: _edge),
       borderRadius: BorderRadius.circular(AppRadius.large),
     ),
     child: Column(
@@ -148,10 +194,10 @@ class ClassificationReport extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: _ink,
           ),
         ),
         ...children,
@@ -164,15 +210,12 @@ class ClassificationReport extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-        ),
+        Text(label, style: TextStyle(color: _muted, fontSize: 13)),
         const SizedBox(height: 3),
         Text(
           value,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: _ink,
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -229,28 +272,23 @@ class ClassificationReport extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: _surface,
+        boxShadow: _shadow,
         borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: _edge),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.bar_chart_rounded,
-                color: AppColors.primary,
-                size: 24,
-              ),
+              Icon(Icons.bar_chart_rounded, color: _primary, size: 24),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   'Image measurements',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: _ink, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -259,10 +297,8 @@ class ClassificationReport extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             Text(
               'Image color distribution',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: _ink, fontWeight: FontWeight.w700),
             ),
             for (final entry in colorEntries) ...[
               const SizedBox(height: AppSpacing.md),
@@ -278,7 +314,7 @@ class ClassificationReport extends StatelessWidget {
                 '${result.analyzedPixelPercentage!.toStringAsFixed(2)}% '
                 'of photo pixels were included in color analysis.',
                 style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: AppColors.textSecondary, height: 1.4),
+                    ?.copyWith(color: _muted, height: 1.4),
               ),
             ],
             const SizedBox(height: AppSpacing.sm),
@@ -287,13 +323,13 @@ class ClassificationReport extends StatelessWidget {
               'including its background. They are not direct biological '
               'quality measurements.',
               style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.textSecondary, height: 1.4),
+                  ?.copyWith(color: _muted, height: 1.4),
             ),
           ],
           if (statistics.isNotEmpty) ...[
             if (hasColorDetails) ...[
               const SizedBox(height: AppSpacing.lg),
-              Divider(color: AppColors.borderLight),
+              Divider(color: _edge),
               const SizedBox(height: AppSpacing.md),
             ] else
               const SizedBox(height: AppSpacing.lg),
@@ -301,10 +337,8 @@ class ClassificationReport extends StatelessWidget {
               showImageQuality
                   ? 'Photo and texture statistics'
                   : 'Texture statistics',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: _ink, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: AppSpacing.md),
             LayoutBuilder(
@@ -360,15 +394,13 @@ class ClassificationReport extends StatelessWidget {
               child: Text(
                 displayedName,
                 style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: AppColors.textSecondary),
+                    ?.copyWith(color: _muted),
               ),
             ),
             Text(
               '${percentage.toStringAsFixed(2)}%',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: _ink, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -379,7 +411,7 @@ class ClassificationReport extends StatelessWidget {
             semanticsLabel: displayedName,
             value: progress,
             minHeight: 9,
-            backgroundColor: AppColors.borderLight,
+            backgroundColor: _edge,
             valueColor: AlwaysStoppedAnimation<Color>(barColor),
           ),
         ),
@@ -390,23 +422,23 @@ class ClassificationReport extends StatelessWidget {
   Color _colorForName(String name) {
     switch (name.trim().toLowerCase()) {
       case 'green':
-        return const Color(0xFF7DD64C);
+        return light ? const Color(0xFF25803D) : const Color(0xFF7DD64C);
       case 'blue':
-        return const Color(0xFF5BA5E4);
+        return light ? const Color(0xFF226EAF) : const Color(0xFF5BA5E4);
       case 'brown':
-        return const Color(0xFFA87B54);
+        return light ? const Color(0xFF875639) : const Color(0xFFA87B54);
       case 'yellow':
-        return const Color(0xFFE3CC55);
+        return light ? const Color(0xFFA27B00) : const Color(0xFFE3CC55);
       case 'red':
-        return const Color(0xFFE96268);
+        return light ? const Color(0xFFBC3543) : const Color(0xFFE96268);
       case 'orange':
-        return const Color(0xFFF6A658);
+        return light ? const Color(0xFFBF5609) : const Color(0xFFF6A658);
       case 'purple':
-        return const Color(0xFFAF89D9);
+        return light ? const Color(0xFF8050AB) : const Color(0xFFAF89D9);
       case 'pink':
-        return const Color(0xFFE49CC0);
+        return light ? const Color(0xFFB43978) : const Color(0xFFE49CC0);
       default:
-        return AppColors.primary;
+        return _primary;
     }
   }
 
@@ -419,9 +451,9 @@ class ClassificationReport extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 88),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
+        color: _inset,
         borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: _edge),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -430,15 +462,13 @@ class ClassificationReport extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: AppColors.textSecondary),
+                ?.copyWith(color: _muted),
           ),
           const SizedBox(height: 6),
           Text(
             value,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: _ink, fontWeight: FontWeight.w700),
           ),
         ],
       ),
