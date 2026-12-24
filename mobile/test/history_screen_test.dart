@@ -29,11 +29,17 @@ class TestHistory extends ClassificationProvider {
 }
 
 void main() {
+  for (final light in [false, true]) {
+    group(light ? 'Light history' : 'Dark history', () => _tests(light));
+  }
+}
+
+void _tests(bool light) {
   testWidgets('History distinguishes loading, failure, and empty records', (
     tester,
   ) async {
     final history = TestHistory()..isLoadingHistory = true;
-    await tester.pumpWidget(screen(history));
+    await tester.pumpWidget(screen(history, light));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     history.isLoadingHistory = false;
     history.setHistoryError('Connection interrupted');
@@ -69,7 +75,15 @@ void main() {
           }),
         ),
       );
-      await tester.pumpWidget(screen(history));
+      await tester.pumpWidget(screen(history, light));
+      expect(
+        Theme.of(tester.element(find.text('Fresh'))).brightness,
+        light ? Brightness.light : Brightness.dark,
+      );
+      expect(
+        tester.widget<Text>(find.text('Fresh')).style!.color,
+        ClassificationReport.gradeColor('Fresh', light: light),
+      );
       expect(find.text('89.00% confidence'), findsOneWidget);
       final settings = tester
           .element(find.byType(HistoryScreen))
@@ -93,14 +107,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(history.clears, 0);
       expect(find.text('Fresh'), findsOneWidget);
+      await tester.tap(find.byTooltip('History options'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear history'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete all'));
+      await tester.pumpAndSettle();
+      expect(history.clears, 1);
     },
   );
 }
 
-Widget screen(TestHistory history) => MultiProvider(
+Widget screen(TestHistory history, bool light) => MultiProvider(
   providers: [
     ChangeNotifierProvider<ClassificationProvider>(create: (_) => history),
-    ChangeNotifierProvider(create: (_) => SettingsProvider()),
+    ChangeNotifierProvider(create: (_) => SettingsProvider(lightMode: light)),
   ],
-  child: const MaterialApp(home: HistoryScreen()),
+  child: MaterialApp(theme: ThemeData.dark(), home: const HistoryScreen()),
 );

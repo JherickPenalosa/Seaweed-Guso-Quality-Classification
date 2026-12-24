@@ -17,6 +17,15 @@ class HistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final light = context.select<SettingsProvider, bool>((s) => s.lightMode);
+    return Theme(
+      data: light ? AppTheme.lightTheme : Theme.of(context),
+      child: Builder(builder: _page),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final history = context.watch<ClassificationProvider>();
     final settings = context.watch<SettingsProvider>();
     final records = history.records;
@@ -25,6 +34,7 @@ class HistoryScreen extends StatelessWidget {
     final error = history.historyError;
     return Scaffold(
       body: GusoBackground(
+        light: colors.isLight,
         child: RefreshIndicator(
           onRefresh: history.loadSavedHistory,
           child: CustomScrollView(
@@ -39,11 +49,11 @@ class HistoryScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Row(
+                            Row(
                               children: [
                                 Icon(
                                   Icons.history_rounded,
-                                  color: AppColors.primary,
+                                  color: colors.primary,
                                   size: 28,
                                 ),
                                 SizedBox(width: 10),
@@ -51,7 +61,7 @@ class HistoryScreen extends StatelessWidget {
                                   child: Text(
                                     'History',
                                     style: TextStyle(
-                                      color: Colors.white,
+                                      color: colors.heading,
                                       fontSize: 28,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: -.6,
@@ -65,8 +75,8 @@ class HistoryScreen extends StatelessWidget {
                               count == 0
                                   ? 'Saved classifications'
                                   : '$count saved classification${count == 1 ? '' : 's'}',
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: colors.description,
                                 fontSize: 15,
                               ),
                             ),
@@ -76,27 +86,31 @@ class HistoryScreen extends StatelessWidget {
                       IconButton(
                         tooltip: 'Refresh history',
                         onPressed: busy ? null : history.loadSavedHistory,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.refresh_rounded,
-                          color: AppColors.primary,
+                          color: colors.primary,
                         ),
                       ),
                       if (records.isNotEmpty)
                         PopupMenuButton<String>(
                           enabled: !busy,
                           tooltip: 'History options',
-                          color: AppColors.surface,
+                          color: colors.surface,
                           onSelected: (value) {
                             if (value == 'clear') {
                               _showClearHistoryDialog(context);
                             }
                           },
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: 'clear',
                               child: Text(
                                 'Clear history',
-                                style: TextStyle(color: Color(0xFFFFA49A)),
+                                style: TextStyle(
+                                  color: colors.isLight
+                                      ? colors.error
+                                      : const Color(0xFFFFA49A),
+                                ),
                               ),
                             ),
                           ],
@@ -119,20 +133,22 @@ class HistoryScreen extends StatelessWidget {
                       liveRegion: true,
                       child: Column(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.error_outline,
-                            color: AppColors.warning,
+                            color: (colors.isLight
+                                ? const Color(0xFF805300)
+                                : AppColors.warning),
                             size: 32,
                           ),
                           const SizedBox(height: 10),
                           Text(
                             error,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(color: colors.heading),
                           ),
                           TextButton(
                             onPressed: history.loadSavedHistory,
-                            child: const Text('Retry'),
+                            child: Text('Retry'),
                           ),
                         ],
                       ),
@@ -149,16 +165,18 @@ class HistoryScreen extends StatelessWidget {
                           ? const CircularProgressIndicator(
                               semanticsLabel: 'Loading history',
                             )
-                          : const Column(
+                          : Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 CircleAvatar(
                                   radius: 30,
-                                  backgroundColor: AppColors.primaryDark,
+                                  backgroundColor: (colors.isLight
+                                      ? colors.primaryContainer
+                                      : AppColors.primaryDark),
                                   child: Icon(
                                     Icons.history_rounded,
                                     size: 32,
-                                    color: AppColors.primary,
+                                    color: colors.primary,
                                   ),
                                 ),
                                 SizedBox(height: 16),
@@ -168,7 +186,7 @@ class HistoryScreen extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white,
+                                    color: colors.heading,
                                   ),
                                 ),
                                 SizedBox(height: 8),
@@ -176,7 +194,7 @@ class HistoryScreen extends StatelessWidget {
                                   'After classifying a photo, tap Save result to see it here.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: AppColors.textSecondary,
+                                    color: colors.description,
                                     height: 1.5,
                                   ),
                                 ),
@@ -205,8 +223,13 @@ class HistoryScreen extends StatelessWidget {
     ClassificationRecord record,
     SettingsProvider settings,
   ) {
+    final colors = Theme.of(context).colorScheme;
     final result = record.result;
     final grade = result.qualityGrade;
+    final accent = ClassificationReport.gradeColor(
+      grade,
+      light: colors.isLight,
+    );
     final details = [
       if (settings.showConfidence && result.hasConfidence)
         '${record.formattedConfidence} confidence',
@@ -217,10 +240,13 @@ class HistoryScreen extends StatelessWidget {
       key: ValueKey(record.id),
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: AppColors.surface,
+        color: colors.surface,
+        elevation: colors.isLight ? 4 : 0,
+        shadowColor: colors.isLight ? const Color(0x40124D30) : null,
+        surfaceTintColor: colors.isLight ? Colors.transparent : null,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          side: const BorderSide(color: AppColors.borderLight),
+          side: BorderSide(color: colors.panelBorder),
           borderRadius: BorderRadius.circular(AppRadius.large),
         ),
         child: InkWell(
@@ -248,7 +274,7 @@ class HistoryScreen extends StatelessWidget {
                           Text(
                             grade ?? 'Grade unavailable',
                             style: TextStyle(
-                              color: ClassificationReport.gradeColor(grade),
+                              color: accent,
                               fontWeight: FontWeight.bold,
                               fontSize: 20,
                             ),
@@ -257,32 +283,36 @@ class HistoryScreen extends StatelessWidget {
                               record.species != 'Species not verified')
                             Text(
                               record.species,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
-                                color: Colors.white,
+                                color: colors.heading,
                               ),
                             ),
                           const SizedBox(height: 4),
                           Text(
                             historyDate(context, record.createdAt),
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
+                            style: TextStyle(
+                              color: colors.description,
                               fontSize: 13,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right,
-                      color: AppColors.textSecondary,
+                      color: colors.description,
                       size: 20,
                     ),
                   ],
                 ),
                 if (details.isNotEmpty) ...[
                   const SizedBox(height: 12),
+                  if (colors.isLight) ...[
+                    Divider(height: 1, color: colors.panelBorder),
+                    const SizedBox(height: 12),
+                  ],
                   Wrap(
                     spacing: 14,
                     runSpacing: 6,
@@ -290,8 +320,8 @@ class HistoryScreen extends StatelessWidget {
                       for (final detail in details)
                         Text(
                           detail,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
+                          style: TextStyle(
+                            color: colors.description,
                             fontSize: 13,
                           ),
                         ),
@@ -316,12 +346,13 @@ class HistoryScreen extends StatelessWidget {
           File(record.imagePath),
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) {
+            final colors = Theme.of(context).colorScheme;
             return Container(
-              color: AppColors.surfaceDark,
-              child: const Center(
+              color: colors.inset,
+              child: Center(
                 child: Icon(
                   Icons.broken_image_outlined,
-                  color: AppColors.textMuted,
+                  color: colors.description,
                   size: 28,
                 ),
               ),
@@ -333,6 +364,7 @@ class HistoryScreen extends StatelessWidget {
   }
 
   Future<void> _showClearHistoryDialog(BuildContext context) async {
+    final colors = Theme.of(context).colorScheme;
     final provider = context.read<ClassificationProvider>();
 
     if (provider.isDeletingHistory) {
@@ -352,24 +384,24 @@ class HistoryScreen extends StatelessWidget {
               canPop: !isWorking,
               child: AlertDialog(
                 scrollable: true,
-                backgroundColor: AppColors.surface,
-                title: const Text(
+                backgroundColor: colors.surface,
+                title: Text(
                   'Clear history?',
-                  style: TextStyle(color: AppColors.textPrimary),
+                  style: TextStyle(color: colors.heading),
                 ),
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'This permanently deletes all saved classifications '
                       'and their images from your account. '
                       'This action cannot be undone.',
-                      style: TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: colors.description),
                     ),
                     if (isWorking) ...[
                       const SizedBox(height: AppSpacing.md),
-                      const Row(
+                      Row(
                         children: [
                           SizedBox(
                             width: 18,
@@ -380,7 +412,7 @@ class HistoryScreen extends StatelessWidget {
                           Expanded(
                             child: Text(
                               'Deleting saved classifications...',
-                              style: TextStyle(color: AppColors.textSecondary),
+                              style: TextStyle(color: colors.description),
                             ),
                           ),
                         ],
@@ -390,7 +422,7 @@ class HistoryScreen extends StatelessWidget {
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         errorMessage!,
-                        style: const TextStyle(color: AppColors.error),
+                        style: TextStyle(color: colors.error),
                       ),
                     ],
                   ],
@@ -400,7 +432,7 @@ class HistoryScreen extends StatelessWidget {
                     onPressed: isWorking
                         ? null
                         : () => Navigator.of(dialogContext).pop(false),
-                    child: const Text('Cancel'),
+                    child: Text('Cancel'),
                   ),
                   TextButton(
                     onPressed: isWorking
@@ -427,9 +459,9 @@ class HistoryScreen extends StatelessWidget {
                                   'Could not clear History. Please try again.';
                             });
                           },
-                    child: const Text(
+                    child: Text(
                       'Delete all',
-                      style: TextStyle(color: AppColors.error),
+                      style: TextStyle(color: colors.error),
                     ),
                   ),
                 ],
