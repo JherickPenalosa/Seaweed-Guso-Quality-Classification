@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
+import '../../data/seaweed_data.dart';
 import '../../models/classification_record.dart';
 import '../../models/classification_result.dart';
 import '../../providers/settings_provider.dart';
@@ -14,16 +15,25 @@ class ClassificationReport extends StatelessWidget {
     super.key,
     required this.result,
     this.olderRecord = false,
+    this.imageLocation,
   });
 
   final ClassificationResult result;
   final bool olderRecord;
+  final String? imageLocation;
 
   factory ClassificationReport.saved(SavedClassificationSummary summary) {
     // Use the stored snapshot without running the classifier again.
     return ClassificationReport(
       key: ValueKey(summary.id),
       olderRecord: !summary.hasFullReport,
+      imageLocation: [
+        if (summary.fileName?.isNotEmpty == true) summary.fileName!,
+        if (summary.hasImage)
+          '/history/${summary.id}/image'
+        else
+          'No stored image is available.',
+      ].join('\n'),
       result: ClassificationResult.fromApiResponse({
         'result': <String, dynamic>{
           'classification_id': summary.id,
@@ -103,6 +113,42 @@ class ClassificationReport extends StatelessWidget {
         ),
       );
     }
+    final seaweed = SeaweedData.seaweeds
+        .where(
+          (item) =>
+              item.englishName.toLowerCase() ==
+              result.species?.trim().toLowerCase(),
+        )
+        .firstOrNull;
+    final shape = RoundedRectangleBorder(
+      side: BorderSide(color: colors.panelBorder),
+      borderRadius: BorderRadius.circular(16),
+    );
+    Widget section(String title, List<Widget> children) => ExpansionTile(
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      backgroundColor: colors.surface,
+      collapsedBackgroundColor: colors.surface,
+      collapsedTextColor: colors.heading,
+      collapsedIconColor: colors.description,
+      textColor: colors.primary,
+      iconColor: colors.primary,
+      shape: shape,
+      collapsedShape: shape,
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      children: children,
+    );
+    Widget detail(String label, String value) => Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(color: colors.description)),
+          const SizedBox(height: 4),
+          Text(value, style: TextStyle(color: colors.heading, height: 1.45)),
+        ],
+      ),
+    );
     final settings = context.watch<SettingsProvider>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,6 +174,30 @@ class ClassificationReport extends StatelessWidget {
             features: features,
             showImageQuality: settings.showImageQuality,
           ),
+        ],
+        const SizedBox(height: 16),
+        section('About this assessment', [
+          if (result.modelName.toLowerCase() == 'mobilenet_v3_large_quality')
+            Text(
+              'The model assesses quality. It does not identify the species.',
+              style: TextStyle(color: colors.description),
+            ),
+          if (seaweed != null) ...[
+            detail('Common name', seaweed.englishName),
+            detail('Local name', seaweed.bisayaName),
+            detail('Scientific name', seaweed.scientificName),
+            detail('Description', seaweed.englishDescription),
+          ],
+          detail('Model', result.modelName),
+        ]),
+        if (imageLocation != null) ...[
+          const SizedBox(height: 12),
+          section('Image location', [
+            SelectableText(
+              imageLocation!,
+              style: TextStyle(color: colors.description, height: 1.5),
+            ),
+          ]),
         ],
       ],
     );
@@ -164,7 +234,10 @@ class _GradePanel extends StatelessWidget {
             ? LinearGradient(
                 colors: [
                   colors.surface,
-                  Color.alphaBlend(accent.withValues(alpha: .08), colors.surface),
+                  Color.alphaBlend(
+                    accent.withValues(alpha: .08),
+                    colors.surface,
+                  ),
                 ],
               )
             : null,

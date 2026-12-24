@@ -9,13 +9,17 @@ import 'package:frontend/widgets/classification/result_actions.dart';
 import 'package:provider/provider.dart';
 
 void main() {
-  testWidgets('Non-seaweed rejection explains why saving is unavailable', (tester) async {
+  testWidgets('Non-seaweed rejection explains why saving is unavailable', (
+    tester,
+  ) async {
     final result = ClassificationResult.fromApiResponse({
       'result': <String, dynamic>{'eligibility_status': 'not_seaweed'},
     });
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: ClassificationReport(result: result)),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ClassificationReport(result: result)),
+      ),
+    );
     expect(find.text('No seaweed detected'), findsOneWidget);
     expect(find.textContaining('cannot be saved to History'), findsOneWidget);
     expect(result.canSave, isFalse);
@@ -43,6 +47,8 @@ void main() {
       ClassificationReport.saved(
         SavedClassificationSummary.fromJson({
           'id': 231,
+          'has_image': true,
+          'file_name': 'sample.jpg',
           'model': snapshot['model_name'],
           'confidence': 89.35,
           'quality_grade': 'Fresh',
@@ -91,6 +97,22 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('113.12'), findsOneWidget);
           expect(find.text('32.15%'), findsOneWidget);
+          final about = find.text('About this assessment');
+          await tester.ensureVisible(about);
+          await tester.pumpAndSettle();
+          await tester.tap(about);
+          await tester.pumpAndSettle();
+          expect(find.text('Guso'), findsOneWidget);
+          expect(find.text('Kappaphycus spp.'), findsOneWidget);
+          final location = find.text('Image location');
+          expect(location, history ? findsOneWidget : findsNothing);
+          if (history) {
+            await tester.ensureVisible(location);
+            await tester.pumpAndSettle();
+            await tester.tap(location);
+            await tester.pumpAndSettle();
+            expect(find.text('sample.jpg\n/history/231/image'), findsOneWidget);
+          }
           settings.setShowConfidence(false);
           settings.setShowImageQuality(false);
           await tester.pumpAndSettle();

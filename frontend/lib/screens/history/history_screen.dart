@@ -435,7 +435,11 @@ class _HistoryDetails extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          ClassificationReport(result: record.result),
+          ClassificationReport(
+            key: ValueKey(record.id),
+            result: record.result,
+            imageLocation: 'Current session\n${record.fileName}',
+          ),
         ],
       ),
     );
