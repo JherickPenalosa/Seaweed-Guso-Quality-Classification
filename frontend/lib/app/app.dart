@@ -118,7 +118,7 @@ class _SessionGateState extends State<_SessionGate> {
         }
 
         return snapshot.data == true
-            ? const HomeScreen()
+            ? HomeScreen(initialPath: widget.initialPath)
             : LandingScreen(initialPath: widget.initialPath);
       },
     );

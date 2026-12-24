@@ -1,3 +1,5 @@
+import '../../app/web_paths.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +13,8 @@ import '../../widgets/seaweed_guide/guide_page.dart';
 import 'seaweed_detail_screen.dart';
 
 class SeaweedGuideScreen extends StatefulWidget {
-  const SeaweedGuideScreen({super.key, this.navigation});
+  const SeaweedGuideScreen({super.key, this.navigation, this.initialPath});
+  final String? initialPath;
   final GuideNavigation? navigation;
 
   @override
@@ -22,6 +25,19 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final item = WebPaths.itemAt(widget.initialPath);
+    if (item != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ModalRoute.isCurrentOf(context) == true) {
+          _openSeaweedDetails(context, item);
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -230,6 +246,7 @@ class _SeaweedGuideScreenState extends State<SeaweedGuideScreen> {
   void _openSeaweedDetails(BuildContext context, SeaweedInfo seaweed) {
     Navigator.of(context).push(
       MaterialPageRoute(
+        settings: RouteSettings(name: WebPaths.detail(seaweed)),
         builder: (_) => SeaweedDetailScreen(
           seaweed: seaweed,
           navigation: widget.navigation,

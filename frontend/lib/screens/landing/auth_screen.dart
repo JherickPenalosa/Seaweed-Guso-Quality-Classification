@@ -165,7 +165,10 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted || !_current) return;
       FocusManager.instance.primaryFocus?.unfocus();
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/classify'),
+          builder: (_) => const HomeScreen(),
+        ),
         (_) => false,
       );
     } catch (error) {

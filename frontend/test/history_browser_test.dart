@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:frontend/app/app.dart';
 import 'package:frontend/app/theme.dart';
 
@@ -138,7 +139,20 @@ void main() {
     },
   );
 
-  testWidgets('Dashboard pages share guide margins', (tester) async {
+  testWidgets('Dashboard pages share margins and report their URLs', (
+    tester,
+  ) async {
+    String? url;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.navigation,
+      (call) async {
+        if (call.method == 'routeInformationUpdated') {
+          url = call.arguments['uri'];
+        }
+        return null;
+      },
+    );
+
     await tester.binding.setSurfaceSize(const Size(1536, 850));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -155,6 +169,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(url, '/classify');
     for (final label in ['Classify', 'Seaweed Guide', 'Settings', 'History']) {
       await tester.tap(
         find.descendant(
@@ -163,6 +178,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(url, '/${label.toLowerCase().replaceAll(' ', '-')}');
       final content = tester.widget<PageContent>(find.byType(PageContent));
       final rect = tester.getRect(find.byWidget(content.child));
       expect(rect.left, 280 + 64, reason: label);
@@ -185,6 +201,7 @@ void main() {
           await tester.tap(details);
           await tester.pumpAndSettle();
           expect(find.byType(AppSidebar), findsOneWidget);
+          expect(url, '/seaweed-guide/kappaphycus');
           await settings.setThemeMode(
             systemBack ? ThemeMode.light : ThemeMode.dark,
           );
@@ -201,6 +218,7 @@ void main() {
             await tester.tap(find.text('Back to Seaweed Guide'));
           }
           await tester.pumpAndSettle();
+          expect(url, '/seaweed-guide');
           expect(find.text('guso'), findsOneWidget);
           expect(find.text('Guso'), findsOneWidget);
           expect(tester.getTopLeft(details), offset);

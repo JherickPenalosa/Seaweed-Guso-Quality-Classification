@@ -1,3 +1,5 @@
+import '../../app/web_paths.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,7 +14,8 @@ import 'app_sidebar.dart';
 import '../../screens/seaweed_guide/seaweed_guide_screen.dart';
 
 class MainLayout extends StatefulWidget {
-  const MainLayout({super.key});
+  const MainLayout({super.key, this.initialPath});
+  final String? initialPath;
 
   @override
   State<MainLayout> createState() => _MainLayoutState();
@@ -22,16 +25,19 @@ class _MainLayoutState extends State<MainLayout> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   final _guideNavigator = GlobalKey<NavigatorState>();
-  int _selectedIndex = 0;
+  late int _selectedIndex;
   int? _historyRecordId;
+  bool _restoreGuide = true;
 
   static const double _desktopBreakpoint = 1000;
 
   @override
   void initState() {
     super.initState();
+    _selectedIndex = WebPaths.tabAt(widget.initialPath);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (_selectedIndex != 1) WebPaths.show(WebPaths.tabs[_selectedIndex]);
       final history = context.read<ClassificationProvider>();
       if (!history.isLoadingHistory && !history.historyLoaded) {
         history.loadSavedHistory();
@@ -48,10 +54,12 @@ class _MainLayoutState extends State<MainLayout> {
       _guideNavigator.currentState?.popUntil((route) => route.isFirst);
     }
     setState(() {
+      _restoreGuide = false;
       _selectedIndex = index;
       _historyRecordId = recordId;
     });
 
+    WebPaths.show(WebPaths.tabs[index]);
     if (closeDrawer) {
       _scaffoldKey.currentState?.closeDrawer();
     }
@@ -83,11 +91,16 @@ class _MainLayoutState extends State<MainLayout> {
           onPopWithResult: (_) => _guideNavigator.currentState?.pop(),
           child: Navigator(
             key: _guideNavigator,
-            initialRoute: '/',
-            onGenerateRoute: (settings) => MaterialPageRoute<void>(
-              settings: settings,
-              builder: (_) => const SeaweedGuideScreen(),
-            ),
+            reportsRouteUpdateToEngine: true,
+            initialRoute: WebPaths.guide,
+            onGenerateInitialRoutes: (_, name) => [
+              MaterialPageRoute<void>(
+                settings: RouteSettings(name: name),
+                builder: (_) => SeaweedGuideScreen(
+                  initialPath: _restoreGuide ? widget.initialPath : null,
+                ),
+              ),
+            ],
           ),
         );
 
