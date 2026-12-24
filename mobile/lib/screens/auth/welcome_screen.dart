@@ -17,6 +17,7 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: GusoBackground(
+        light: context.authLight,
         child: LayoutBuilder(
           builder: (context, bounds) {
             final compact = bounds.maxHeight < 650;
@@ -33,9 +34,13 @@ class WelcomeScreen extends StatelessWidget {
                       children: [
                         const AuthWordmark(size: 44),
                         SizedBox(height: compact ? 16 : 28),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(
-                            AppRadius.extraLarge,
+                        Container(
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.extraLarge,
+                            ),
+                            boxShadow: context.authLight ? authShadow : null,
                           ),
                           child: Image.asset(
                             'assets/images/seaweeds/kappaphycus.png',
@@ -56,25 +61,27 @@ class WelcomeScreen extends StatelessWidget {
                             height: 1.12,
                             letterSpacing: -.8,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: context.authInk,
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'Take or upload a photo to check the quality of your guso and save your results.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 16,
                             height: 1.45,
-                            color: AppColors.textSecondary,
+                            color: context.authMuted,
                           ),
                         ),
                         SizedBox(height: compact ? 24 : 36),
                         FilledButton.icon(
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(0, 52),
-                            foregroundColor: AppColors.background,
-                            backgroundColor: AppColors.primary,
+                            foregroundColor: context.authLight
+                                ? Colors.white
+                                : AppColors.background,
+                            backgroundColor: context.authColors.primary,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
                                 AppRadius.medium,
@@ -89,8 +96,12 @@ class WelcomeScreen extends StatelessWidget {
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(0, 52),
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: AppColors.textMuted),
+                            foregroundColor: context.authInk,
+                            side: BorderSide(
+                              color: context.authLight
+                                  ? context.authColors.primary
+                                  : AppColors.textMuted,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
                                 AppRadius.medium,

@@ -8,6 +8,12 @@ import 'package:mobile/app/app.dart';
 import 'package:mobile/screens/auth/login_screen.dart';
 
 void main() {
+  for (final light in [false, true]) {
+    group(light ? 'Light' : 'Dark', () => _runFlow(light));
+  }
+}
+
+void _runFlow(bool light) {
   for (final resume in [false, true]) {
     testWidgets(
       'Email verification from ${resume ? "login" : "registration"}',
@@ -22,7 +28,11 @@ void main() {
         final requests = <Map<String, dynamic>>[];
         await http.runWithClient(
           () async {
-            await tester.pumpWidget(const GusoMobileApp());
+            await tester.pumpWidget(GusoMobileApp(lightMode: light));
+            expect(
+              Theme.of(tester.element(find.text('Log in'))).brightness,
+              light ? Brightness.light : Brightness.dark,
+            );
             Future<void> tap(String text) async {
               final target = find.text(text);
               await tester.ensureVisible(target);

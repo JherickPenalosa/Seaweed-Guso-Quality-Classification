@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../providers/settings_provider.dart';
 import '../../widgets/layout/main_layout.dart';
 
 import '../../app/theme.dart';
@@ -74,6 +75,14 @@ class _AuthFlowState extends State<AuthFlow> {
       return const MainLayout();
     }
 
+    final light = context.select<SettingsProvider, bool>((s) => s.lightMode);
+    return Theme(
+      data: light ? authLightTheme : Theme.of(context),
+      child: _signedOutPage(),
+    );
+  }
+
+  Widget _signedOutPage() {
     switch (_currentPage) {
       case AuthPage.welcome:
         return WelcomeScreen(onLogin: _goToLogin, onRegister: _goToRegister);
@@ -386,9 +395,9 @@ class _RegistrationEmailOtpScreenState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(
+            Icon(
               Icons.mark_email_unread_outlined,
-              color: AppColors.primary,
+              color: context.authColors.primary,
               size: 42,
             ),
             const SizedBox(height: 20),
@@ -429,8 +438,8 @@ class _RegistrationEmailOtpScreenState
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: _isError
-                          ? const Color(0xFFFFB4AB)
-                          : AppColors.textSecondary,
+                          ? context.authErrorText
+                          : context.authMuted,
                       height: 1.4,
                     ),
                   ),
@@ -447,12 +456,12 @@ class _RegistrationEmailOtpScreenState
                   ? null
                   : (_codeRequested ? _verifyCode : _sendCode),
               child: busy
-                  ? const SizedBox.square(
+                  ? SizedBox.square(
                       dimension: 20,
                       child: CircularProgressIndicator(
                         semanticsLabel: 'Processing request',
                         strokeWidth: 2,
-                        color: AppColors.primary,
+                        color: context.authColors.primary,
                       ),
                     )
                   : Text(_codeRequested ? 'Verify account' : 'Send code'),
@@ -461,7 +470,7 @@ class _RegistrationEmailOtpScreenState
               TextButton(
                 onPressed: busy || _cooldown > 0 ? null : _sendCode,
                 style: TextButton.styleFrom(
-                  disabledForegroundColor: AppColors.textSecondary,
+                  disabledForegroundColor: context.authMuted,
                 ),
                 child: Text(
                   _cooldown > 0 ? 'Resend in ${_cooldown}s' : 'Resend code',

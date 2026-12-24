@@ -9,6 +9,12 @@ import 'package:mobile/screens/auth/login_screen.dart';
 import 'package:mobile/screens/auth/register_screen.dart';
 
 void main() {
+  for (final light in [false, true]) {
+    group(light ? 'Light' : 'Dark', () => _runFlow(light));
+  }
+}
+
+void _runFlow(bool light) {
   for (final identifier in ['sample@example.org', '09123456789']) {
     testWidgets('Recover password using $identifier', (tester) async {
       tester.view.physicalSize = const Size(320, 568);
@@ -28,7 +34,11 @@ void main() {
 
       await http.runWithClient(
         () async {
-          await tester.pumpWidget(const GusoMobileApp());
+          await tester.pumpWidget(GusoMobileApp(lightMode: light));
+          expect(
+            Theme.of(tester.element(find.text('Log in'))).brightness,
+            light ? Brightness.light : Brightness.dark,
+          );
           await tap('Log in');
           await tap('Forgot password?');
           await tap('Create account');

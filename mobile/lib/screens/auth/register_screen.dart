@@ -108,8 +108,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(message),
-          backgroundColor: AppColors.error,
+          content: Text(
+            message,
+            style: context.authLight
+                ? TextStyle(color: context.authColors.onError)
+                : null,
+          ),
+          backgroundColor: context.authColors.error,
           duration: const Duration(seconds: 5),
         ),
       );
@@ -228,24 +233,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
           canPop: false,
           child: AlertDialog(
             scrollable: true,
-            backgroundColor: AppColors.surface,
-            icon: const Icon(
+            backgroundColor: context.authColors.surface,
+            icon: Icon(
               Icons.mark_email_unread_outlined,
-              color: AppColors.success,
+              color: context.authLight
+                  ? context.authColors.primary
+                  : AppColors.success,
               size: 46,
             ),
-            title: const Text(
+            title: Text(
               'Account created',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: context.authInk,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            content: const Text(
+            content: Text(
               'Verify your email before logging in. We will send you a six-digit code.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+              style: TextStyle(color: context.authMuted, height: 1.5),
             ),
             actionsAlignment: MainAxisAlignment.center,
             actions: [
@@ -283,7 +290,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               textInputAction: TextInputAction.next,
               enabled: !_isSubmitting,
               textCapitalization: TextCapitalization.words,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.authInk),
               decoration: const InputDecoration(
                 errorMaxLines: 4,
                 prefixIcon: Icon(Icons.person_outline),
@@ -305,7 +312,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               textInputAction: TextInputAction.next,
               enabled: !_isSubmitting,
               textCapitalization: TextCapitalization.words,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.authInk),
               decoration: const InputDecoration(
                 errorMaxLines: 4,
                 prefixIcon: Icon(Icons.badge_outlined),
@@ -329,7 +336,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               enabled: !_isSubmitting,
               autocorrect: false,
               enableSuggestions: false,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.authInk),
               decoration: const InputDecoration(
                 errorMaxLines: 4,
                 prefixIcon: Icon(Icons.email_outlined),
@@ -360,7 +367,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
               enabled: !_isSubmitting,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.authInk),
               decoration: const InputDecoration(
                 errorMaxLines: 4,
                 helperText: '10 or 11 digits',
@@ -396,7 +403,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.next,
               enabled: !_isSubmitting,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.authInk),
               decoration: InputDecoration(
                 errorMaxLines: 4,
                 helperText: '8 to 128 characters',
@@ -446,7 +453,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               onFieldSubmitted: (_) {
                 _register();
               },
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.authInk),
               decoration: InputDecoration(
                 errorMaxLines: 4,
                 prefixIcon: const Icon(Icons.lock_reset_outlined),
@@ -495,12 +502,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 onPressed: _isSubmitting ? null : _register,
                 icon: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.primary,
+                          color: context.authColors.primary,
                         ),
                       )
                     : const Icon(Icons.person_add_alt_1_outlined),
@@ -519,7 +526,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Text(
                   'Already have an account?',
                   style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.textSecondary),
+                      ?.copyWith(color: context.authMuted),
                 ),
                 TextButton(
                   onPressed: _isSubmitting ? null : widget.onBack,

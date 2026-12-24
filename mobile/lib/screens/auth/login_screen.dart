@@ -134,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               enabled: !_isSubmitting,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.authInk),
               decoration: const InputDecoration(
                 errorMaxLines: 3,
 
@@ -168,7 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
               onFieldSubmitted: (_) {
                 _login();
               },
-              style: const TextStyle(color: AppColors.textPrimary),
+              style: TextStyle(color: context.authInk),
               decoration: InputDecoration(
                 errorMaxLines: 3,
 
@@ -209,18 +209,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.10),
+                  color: context.authColors.error.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(AppRadius.medium),
-                  border: Border.all(color: AppColors.error),
+                  border: Border.all(color: context.authColors.error),
                 ),
                 child: Semantics(
                   liveRegion: true,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.error_outline,
-                        color: AppColors.error,
+                        color: context.authColors.error,
                         size: 20,
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -230,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           textAlign: TextAlign.start,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Color(0xFFFFB4AB),
+                                color: context.authErrorText,
                                 fontSize: 14,
                                 height: 1.4,
                               ),
@@ -267,12 +267,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 onPressed: _isSubmitting ? null : _login,
                 icon: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.primary,
+                          color: context.authColors.primary,
                         ),
                       )
                     : const Icon(Icons.login_outlined),
@@ -289,7 +289,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text(
                   'Don\'t have an account?',
                   style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.textSecondary),
+                      ?.copyWith(color: context.authMuted),
                 ),
                 TextButton(
                   onPressed: _isSubmitting ? null : widget.onRegister,

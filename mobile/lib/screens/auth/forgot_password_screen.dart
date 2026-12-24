@@ -261,10 +261,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (success)
-                const Icon(
+                Icon(
                   Icons.check_circle_outline,
                   size: 56,
-                  color: AppColors.primary,
+                  color: context.authColors.primary,
                 )
               else if (request)
                 _buildRequestFields()
@@ -277,8 +277,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     padding: const EdgeInsets.only(top: 16),
                     child: Text(
                       _errorMessage!,
-                      style: const TextStyle(
-                        color: Color(0xFFFFB4AB),
+                      style: TextStyle(
+                        color: context.authErrorText,
                         height: 1.4,
                       ),
                     ),
@@ -300,12 +300,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         _RecoveryStep.success => _returnToLogin,
                       },
                 child: _isSubmitting
-                    ? const SizedBox.square(
+                    ? SizedBox.square(
                         dimension: 20,
                         child: CircularProgressIndicator(
                           semanticsLabel: 'Processing request',
                           strokeWidth: 2,
-                          color: AppColors.primary,
+                          color: context.authColors.primary,
                         ),
                       )
                     : Text(action, textAlign: TextAlign.center),
@@ -316,7 +316,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ? null
                       : () => _requestRecovery(resend: true),
                   style: TextButton.styleFrom(
-                    disabledForegroundColor: AppColors.textSecondary,
+                    disabledForegroundColor: context.authMuted,
                   ),
                   child: Text(
                     _resendSeconds > 0
@@ -334,12 +334,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       "Don't have an account?",
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: context.authMuted, fontSize: 13),
                     ),
                     TextButton(
                       onPressed: _isSubmitting ? null : _returnToRegister,
@@ -365,7 +362,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           enabled: !_isSubmitting,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.done,
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: context.authInk),
           decoration: const InputDecoration(
             errorMaxLines: 3,
             prefixIcon: Icon(Icons.person_search_outlined),
@@ -399,8 +396,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           textAlign: TextAlign.center,
           autofillHints: const [AutofillHints.oneTimeCode],
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          style: TextStyle(
+            color: context.authInk,
             letterSpacing: 5,
             fontWeight: FontWeight.bold,
           ),
@@ -423,7 +420,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           obscureText: _hideNewPassword,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.newPassword],
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: context.authInk),
           decoration: InputDecoration(
             errorMaxLines: 3,
             helperText: '8 to 128 characters',
@@ -460,7 +457,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           obscureText: _hideConfirmPassword,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.newPassword],
-          style: const TextStyle(color: AppColors.textPrimary),
+          style: TextStyle(color: context.authInk),
           decoration: InputDecoration(
             errorMaxLines: 3,
             prefixIcon: const Icon(Icons.lock_outline),
