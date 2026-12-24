@@ -1,3 +1,5 @@
+import '../../app/web_paths.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
@@ -433,7 +435,9 @@ class _GusoInformationPanel extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
         border: Border.all(
-          color: colors.isLight ? LandingLight.border : colors.primary.withValues(alpha: 0.48),
+          color: colors.isLight
+              ? LandingLight.border
+              : colors.primary.withValues(alpha: 0.48),
         ),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -526,6 +530,7 @@ class _GusoInformationPanel extends StatelessWidget {
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
+                  settings: RouteSettings(name: WebPaths.detail(seaweed)),
                   builder: (_) {
                     return SeaweedDetailScreen(
                       seaweed: seaweed,

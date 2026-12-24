@@ -1,3 +1,5 @@
+import '../../app/web_paths.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
@@ -41,6 +43,7 @@ class _LandingScreenState extends State<LandingScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_updateSection);
+    _activeSection.addListener(_reportSection);
     // Keep the public landing page behind login for Back and section links.
     final page = switch (widget.initialPath) {
       '/login' || '/forgot-password' => AuthPage.login,
@@ -53,7 +56,35 @@ class _LandingScreenState extends State<LandingScreen> {
           _openAuth(page, recover: widget.initialPath == '/forgot-password');
         }
       });
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+        final path = widget.initialPath;
+        if (path == WebPaths.guide || WebPaths.itemAt(path) != null) {
+          _openSeaweedGuide(initialPath: path);
+          return;
+        }
+        final key = switch (path) {
+          '/about' => _aboutKey,
+          '/how-it-works' => _howItWorksKey,
+          '/seaweed-guide-preview' => _seaweedGuideKey,
+          _ => null,
+        };
+        if (key != null) _scrollToSection(key);
+      });
     }
+  }
+
+  void _reportSection() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+      WebPaths.show(switch (_activeSection.value) {
+        LandingSection.home => '/',
+        LandingSection.about => '/about',
+        LandingSection.howItWorks => '/how-it-works',
+        LandingSection.seaweedGuide => '/seaweed-guide-preview',
+      });
+    });
   }
 
   void _updateSection() {
@@ -87,6 +118,7 @@ class _LandingScreenState extends State<LandingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ModalRoute.isCurrentOf(context) == true) _reportSection();
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: colors.canvas,
@@ -302,13 +334,17 @@ class _LandingScreenState extends State<LandingScreen> {
     );
   }
 
-  void _openSeaweedGuide() {
+  void _openSeaweedGuide({String? initialPath}) {
     Navigator.of(context).push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: WebPaths.guide),
         builder: (context) => Scaffold(
           backgroundColor: Theme.of(context).colorScheme.canvas,
           body: SafeArea(
-            child: SeaweedGuideScreen(navigation: _guideNavigation()),
+            child: SeaweedGuideScreen(
+              initialPath: initialPath,
+              navigation: _guideNavigation(),
+            ),
           ),
         ),
       ),

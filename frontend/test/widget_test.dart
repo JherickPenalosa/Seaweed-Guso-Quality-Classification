@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:frontend/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +7,34 @@ import 'package:frontend/app/app.dart';
 import 'package:flutter/material.dart';
 
 void main() {
+  for (final path in [
+    '/about',
+    '/how-it-works',
+    '/seaweed-guide-preview',
+    '/seaweed-guide/sea-grapes',
+    '/history',
+  ]) {
+    testWidgets('signed-out refresh on $path reports the visible URL', (
+      tester,
+    ) async {
+      String? url;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.navigation,
+        (call) async {
+          if (call.method == 'routeInformationUpdated') {
+            url = call.arguments['uri'];
+          }
+          return null;
+        },
+      );
+      final platform = tester.binding.platformDispatcher;
+      platform.defaultRouteNameTestValue = path;
+      addTearDown(platform.clearDefaultRouteNameTestValue);
+      await tester.pumpWidget(const GusoApp());
+      await tester.pumpAndSettle();
+      expect(url, path == '/history' ? '/' : path);
+    });
+  }
   setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets(
     'Restored appearance reaches login and changing it keeps the form and route',
