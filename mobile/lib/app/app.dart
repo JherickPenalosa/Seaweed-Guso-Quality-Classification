@@ -8,21 +8,18 @@ import '../providers/auth_provider.dart';
 import 'theme.dart';
 
 class GusoMobileApp extends StatelessWidget {
-  const GusoMobileApp({super.key});
+  const GusoMobileApp({super.key, this.lightMode = false});
+  final bool lightMode;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => ClassificationProvider()),
         ChangeNotifierProvider(
-          create: (_) => ClassificationProvider(),
+          create: (_) => SettingsProvider(lightMode: lightMode),
         ),
-        ChangeNotifierProvider(
-          create: (_) => SettingsProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => AuthProvider(),
-        )
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,

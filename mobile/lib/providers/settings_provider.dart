@@ -1,6 +1,35 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SettingsProvider extends ChangeNotifier {
+  SettingsProvider({this._lightMode = false});
+
+  static const _appearanceKey = 'guso.lightMode';
+  bool _lightMode;
+  bool get lightMode => _lightMode;
+
+  static Future<bool> loadLightMode() async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(_appearanceKey) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> setLightMode(bool value) async {
+    _lightMode = value;
+    notifyListeners();
+    try {
+      return await (await SharedPreferences.getInstance()).setBool(
+        _appearanceKey,
+        value,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
   bool _showConfidence = true;
   bool _showImageQuality = true;
   bool _confirmBeforeDiscard = true;

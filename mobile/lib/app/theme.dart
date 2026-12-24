@@ -39,6 +39,26 @@ class AppRadius {
 }
 
 class AppTheme {
+  static const mintBackground = [
+    Color(0xFFFCFFFA),
+    Color(0xFFF0FBEF),
+    Color(0xFFCBEFD8),
+  ];
+
+  static final lightTheme = ThemeData(
+    useMaterial3: true,
+    scaffoldBackgroundColor: mintBackground.first,
+    colorScheme: const ColorScheme.light(
+      primary: Color(0xFF197333),
+      primaryContainer: Color(0xFFD9F5E2),
+      surface: Colors.white,
+      onSurface: Color(0xFF102D19),
+      onSurfaceVariant: Color(0xFF486052),
+      outlineVariant: Color(0xFFD4E6DA),
+      error: Color(0xFFAB2727),
+    ),
+  );
+
   static ThemeData get darkTheme {
     return ThemeData(
       useMaterial3: true,
@@ -225,4 +245,15 @@ class AppTheme {
       ),
     );
   }
+}
+
+extension MobileSurfaceColors on ColorScheme {
+  bool get isLight => brightness == Brightness.light;
+  Color get heading => isLight ? onSurface : AppColors.textPrimary;
+  Color get description => isLight ? onSurfaceVariant : AppColors.textSecondary;
+  Color get panelBorder => isLight ? outlineVariant : AppColors.borderLight;
+  Color get inset => isLight ? surface : AppColors.surfaceDark;
+  List<BoxShadow>? get panelShadow => isLight
+      ? const [BoxShadow(color: Color(0x15124D30), blurRadius: 22, offset: Offset(0, 7))]
+      : null;
 }

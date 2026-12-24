@@ -1,37 +1,46 @@
 import 'package:flutter/material.dart';
 
+import '../app/theme.dart';
+
 class GusoBackground extends StatelessWidget {
-  const GusoBackground({super.key, required this.child});
+  const GusoBackground({super.key, required this.child, this.light = false});
   final Widget child;
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF061A06), Color(0xFF0B300B), Color(0xFF051505)],
-          stops: [0, .52, 1],
+          colors: light
+              ? AppTheme.mintBackground
+              : const [Color(0xFF061A06), Color(0xFF0B300B), Color(0xFF051505)],
+          stops: const [0, .52, 1],
         ),
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const Positioned(
+          Positioned(
             left: -145,
             top: -100,
             child: CircleAvatar(
               radius: 175,
-              backgroundColor: Color(0x0B7BDF50),
+              backgroundColor: light
+                  ? const Color(0x0C197333)
+                  : const Color(0x0B7BDF50),
             ),
           ),
-          const Positioned(
+          Positioned(
             right: -205,
             bottom: -160,
             child: CircleAvatar(
               radius: 215,
-              backgroundColor: Color(0x0D7BDF50),
+              backgroundColor: light
+                  ? const Color(0x0D197333)
+                  : const Color(0x0D7BDF50),
             ),
           ),
           Positioned(
@@ -44,7 +53,11 @@ class GusoBackground extends StatelessWidget {
                 height: 106,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(60),
-                  border: Border.all(color: const Color(0x147BDF50)),
+                  border: Border.all(
+                    color: light
+                        ? const Color(0x14197333)
+                        : const Color(0x147BDF50),
+                  ),
                 ),
               ),
             ),
@@ -55,10 +68,12 @@ class GusoBackground extends StatelessWidget {
             child: ExcludeSemantics(
               child: Transform.rotate(
                 angle: -.48,
-                child: const Icon(
+                child: Icon(
                   Icons.eco_rounded,
                   size: 220,
-                  color: Color(0x0D7BDF50),
+                  color: light
+                      ? const Color(0x0D197333)
+                      : const Color(0x0D7BDF50),
                 ),
               ),
             ),
