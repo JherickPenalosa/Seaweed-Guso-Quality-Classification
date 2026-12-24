@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/theme.dart';
@@ -15,6 +16,34 @@ class TestAuth extends AuthProvider {
 }
 
 void main() {
+  testWidgets('Appearance updates immediately and survives a restart', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await SettingsProvider.loadLightMode(), isFalse);
+    final settings = SettingsProvider();
+    await tester.pumpWidget(screen(settings, TestAuth()));
+    Brightness brightness() =>
+        Theme.of(tester.element(find.text('Appearance'))).brightness;
+    expect(brightness(), Brightness.dark);
+    await tester.tap(find.text('Light mode'));
+    await tester.pumpAndSettle();
+    expect(brightness(), Brightness.light);
+    expect(settings.showConfidence, isTrue);
+    expect(settings.confirmBeforeDiscard, isTrue);
+    final restored = SettingsProvider(
+      lightMode: await SettingsProvider.loadLightMode(),
+    );
+    expect(restored.lightMode, isTrue);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(screen(restored, TestAuth()));
+    expect(brightness(), Brightness.light);
+    await tester.tap(find.text('Light mode'));
+    await tester.pumpAndSettle();
+    expect(brightness(), Brightness.dark);
+    expect(await SettingsProvider.loadLightMode(), isFalse);
+  });
+
   testWidgets(
     'Settings switches update the existing preferences and logout requires confirmation',
     (tester) async {

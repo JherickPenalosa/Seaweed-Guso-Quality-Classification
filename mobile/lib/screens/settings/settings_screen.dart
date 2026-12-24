@@ -17,23 +17,42 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final light = context.select<SettingsProvider, bool>((s) => s.lightMode);
+    return Theme(
+      data: light ? AppTheme.lightTheme : Theme.of(context),
+      child: _SettingsContent(light),
+    );
+  }
+}
+
+class _SettingsContent extends StatelessWidget {
+  const _SettingsContent(this.light);
+  final bool light;
+  ColorScheme get palette => AppTheme.lightTheme.colorScheme;
+  Color get _ink => light ? palette.onSurface : AppColors.textPrimary;
+  Color get _muted =>
+      light ? palette.onSurfaceVariant : AppColors.textSecondary;
+  Color get _border => light ? palette.outlineVariant : AppColors.borderLight;
+  Color get _surface => light ? palette.surface : AppColors.surface;
+  Color get _green => light ? palette.primary : AppColors.primary;
+  Color get _track => light ? palette.primary : AppColors.primaryDark;
+
+  @override
+  Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
 
     final name = context.watch<AuthProvider>().firstName;
     return Scaffold(
       body: GusoBackground(
+        light: light,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(
-                    Icons.settings_outlined,
-                    color: AppColors.primary,
-                    size: 28,
-                  ),
+                  Icon(Icons.settings_outlined, color: _green, size: 28),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -42,22 +61,37 @@ class SettingsScreen extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         fontSize: 28,
                         letterSpacing: -.6,
-                        color: Colors.white,
+                        color: _ink,
                       ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Choose what appears in your results and manage your account.',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: AppColors.textSecondary,
-                  height: 1.45,
-                ),
+                style: TextStyle(fontSize: 15, color: _muted, height: 1.45),
               ),
               const SizedBox(height: 20),
+              _section(Icons.brightness_6_outlined, 'Appearance', [
+                _preference(
+                  'Light mode',
+                  'Use a brighter appearance on this device.',
+                  settings.lightMode,
+                  (value) async {
+                    final saved = await settings.setLightMode(value);
+                    if (!saved && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Could not save appearance for next time.',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ]),
               _section(Icons.visibility_outlined, 'Result display', [
                 _preference(
                   'Show confidence',
@@ -65,7 +99,7 @@ class SettingsScreen extends StatelessWidget {
                   settings.showConfidence,
                   settings.setShowConfidence,
                 ),
-                const Divider(height: 1, color: AppColors.borderLight),
+                Divider(height: 1, color: _border),
                 _preference(
                   'Show image quality',
                   'Show photo quality, brightness, contrast, and sharpness.',
@@ -84,43 +118,46 @@ class SettingsScreen extends StatelessWidget {
               _section(Icons.person_outline_rounded, 'Account', [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Log out', style: _title),
+                  title: Text('Log out', style: _title),
                   subtitle: Text(
                     name.isEmpty
                         ? 'Sign out on this device.'
                         : 'Signed in as $name',
                     style: _body,
                   ),
-                  trailing: const Icon(
-                    Icons.logout_rounded,
-                    color: AppColors.primary,
-                  ),
+                  trailing: Icon(Icons.logout_rounded, color: _green),
                   onTap: () => _showLogoutDialog(context),
                 ),
               ]),
               _section(Icons.info_outline_rounded, 'About', [
                 const SizedBox(height: 10),
-                const Text('gUSo Mobile', style: _title),
+                Text('gUSo Mobile', style: _title),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Assess guso quality from a photo, explore the seaweed guide, and revisit saved results.',
                   style: _body,
                 ),
                 const SizedBox(height: 8),
               ]),
               Material(
-                color: const Color(0xFF2B1919),
+                color: light
+                    ? const Color(0xFFFFF3F1)
+                    : const Color(0xFF2B1919),
                 clipBehavior: Clip.antiAlias,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.large),
-                  side: const BorderSide(color: Color(0xFF894441)),
+                  side: BorderSide(
+                    color: light
+                        ? const Color(0xFFE7B6AF)
+                        : const Color(0xFF894441),
+                  ),
                 ),
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 8,
                   ),
-                  title: const Text(
+                  title: Text(
                     'Delete account',
                     style: TextStyle(
                       color: _danger,
@@ -128,14 +165,11 @@ class SettingsScreen extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  subtitle: const Text(
+                  subtitle: Text(
                     'Permanently remove your account, saved results, and photos.',
                     style: _body,
                   ),
-                  trailing: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: _danger,
-                  ),
+                  trailing: Icon(Icons.delete_outline_rounded, color: _danger),
                   onTap: () => _showDeleteAccountDialog(context),
                 ),
               ),
@@ -146,26 +180,21 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  static const _danger = Color(0xFFFFA49A);
-  static const _title = TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.w600,
-    color: Colors.white,
-  );
-  static const _body = TextStyle(
-    fontSize: 14,
-    height: 1.4,
-    color: AppColors.textSecondary,
-  );
+  Color get _danger => light ? palette.error : const Color(0xFFFFA49A);
+  TextStyle get _title =>
+      TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: _ink);
+  TextStyle get _body => TextStyle(fontSize: 14, height: 1.4, color: _muted);
 
   Widget _section(IconData icon, String title, List<Widget> children) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Material(
-        color: AppColors.surface,
+        color: _surface,
+        elevation: light ? 4 : 0,
+        shadowColor: light ? const Color(0x40124D30) : null,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.large),
-          side: const BorderSide(color: AppColors.borderLight),
+          side: BorderSide(color: _border),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -176,15 +205,15 @@ class SettingsScreen extends StatelessWidget {
                 header: true,
                 child: Row(
                   children: [
-                    Icon(icon, size: 22, color: AppColors.primary),
+                    Icon(icon, size: 22, color: _green),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: _ink,
                         ),
                       ),
                     ),
@@ -208,8 +237,8 @@ class SettingsScreen extends StatelessWidget {
   ) {
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      activeThumbColor: AppColors.primary,
-      activeTrackColor: AppColors.primaryDark,
+      activeThumbColor: light ? Colors.white : _green,
+      activeTrackColor: _track,
       title: Text(title, style: _title),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 4),
@@ -226,30 +255,24 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) {
         return AlertDialog(
           scrollable: true,
-          backgroundColor: AppColors.surface,
-          title: const Text(
-            'Log out?',
-            style: TextStyle(color: AppColors.textPrimary),
-          ),
-          content: const Text(
+          backgroundColor: _surface,
+          title: Text('Log out?', style: TextStyle(color: _ink)),
+          content: Text(
             'You will return to the login screen.',
-            style: TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: _muted),
           ),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop(false);
               },
-              child: const Text('Cancel'),
+              child: Text('Cancel'),
             ),
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop(true);
               },
-              child: const Text(
-                'Log out',
-                style: TextStyle(color: AppColors.primary),
-              ),
+              child: Text('Log out', style: TextStyle(color: _green)),
             ),
           ],
         );
@@ -397,8 +420,8 @@ class SettingsScreen extends StatelessWidget {
                     horizontal: 20,
                     vertical: 16,
                   ),
-                  backgroundColor: AppColors.surface,
-                  title: const Row(
+                  backgroundColor: _surface,
+                  title: Row(
                     children: [
                       Icon(Icons.warning_amber_rounded, color: _danger),
                       SizedBox(width: 10),
@@ -406,7 +429,7 @@ class SettingsScreen extends StatelessWidget {
                         child: Text(
                           'Delete account?',
                           style: TextStyle(
-                            color: AppColors.textPrimary,
+                            color: _ink,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -417,23 +440,20 @@ class SettingsScreen extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'This action permanently deletes '
                         'your gUSo account and its saved '
                         'classification records and images. '
                         'It cannot be undone.',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          height: 1.5,
-                        ),
+                        style: TextStyle(color: _muted, height: 1.5),
                       ),
 
                       const SizedBox(height: 20),
 
-                      const Text(
+                      Text(
                         'Current gUSo password',
                         style: TextStyle(
-                          color: AppColors.textPrimary,
+                          color: _ink,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -448,9 +468,9 @@ class SettingsScreen extends StatelessWidget {
                         onSubmitted: (_) {
                           submitDeletion();
                         },
-                        style: const TextStyle(color: AppColors.textPrimary),
+                        style: TextStyle(color: _ink),
                         decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.lock_outline),
+                          prefixIcon: Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
                             tooltip: hidePassword
                                 ? 'Show password'
@@ -476,7 +496,7 @@ class SettingsScreen extends StatelessWidget {
 
                         Text(
                           errorMessage!,
-                          style: const TextStyle(color: _danger, fontSize: 13),
+                          style: TextStyle(color: _danger, fontSize: 13),
                         ),
                       ],
                     ],
@@ -488,7 +508,7 @@ class SettingsScreen extends StatelessWidget {
                           : () {
                               Navigator.of(dialogContext).pop(false);
                             },
-                      child: const Text('Cancel'),
+                      child: Text('Cancel'),
                     ),
 
                     TextButton(
@@ -499,7 +519,7 @@ class SettingsScreen extends StatelessWidget {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text(
+                          : Text(
                               'Delete account',
                               style: TextStyle(
                                 color: _danger,
