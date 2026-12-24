@@ -29,9 +29,12 @@ void main() {
       }
 
       await show();
-      expect(find.text('Classification Result'), findsOneWidget);
-      expect(find.text('Upload Seaweed Image'), findsOneWidget);
-      expect(find.byType(Image), findsOneWidget);
+      for (final asset in ['web-result', 'mobile-upload']) {
+        expect(
+          find.image(AssetImage('assets/images/landing/$asset.png')),
+          findsOneWidget,
+        );
+      }
       await tester.ensureVisible(find.text('Explore seaweed guide'));
       await tester.tap(find.text('Explore seaweed guide'));
       expect(guideOpened, isTrue);
