@@ -30,12 +30,22 @@ class _SkeletonBoxState extends State<SkeletonBox>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
+    );
 
     _opacityAnimation = Tween<double>(
       begin: 0.35,
       end: 0.75,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = .6;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true, count: 6);
+    }
   }
 
   @override
@@ -59,4 +69,22 @@ class _SkeletonBoxState extends State<SkeletonBox>
       ),
     );
   }
+}
+
+/// Keep the photo slot stable until Flutter decodes its first frame.
+Widget skeletonImageFrame(
+  BuildContext context,
+  Widget child,
+  int? frame,
+  bool synchronous,
+) {
+  if (frame != null || synchronous) return child;
+  return Semantics(
+    label: 'Loading photo',
+    child: SkeletonBox(
+      width: double.infinity,
+      height: double.infinity,
+      borderRadius: 0,
+    ),
+  );
 }
