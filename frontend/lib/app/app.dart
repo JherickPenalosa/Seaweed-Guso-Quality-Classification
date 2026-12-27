@@ -1,7 +1,12 @@
+import '../widgets/common/skeleton_box.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'theme.dart';
+import '../widgets/common/connection_notice.dart';
+import '../widgets/common/guso_logo.dart';
+import '../widgets/common/loading_state.dart';
 
 import '../providers/classification_provider.dart';
 import '../providers/settings_provider.dart';
@@ -32,6 +37,7 @@ class GusoApp extends StatelessWidget {
       ],
       child: ThemedApp(
         home: const _SessionGate(),
+        builder: (_, child) => ConnectionNotice(child: child!),
         // Start with one public root, even when Chrome restores an auth URL.
         // The session gate decides whether to resume that URL or the workspace.
         onGenerateInitialRoutes: (name) => [
@@ -50,9 +56,11 @@ class ThemedApp extends StatelessWidget {
     super.key,
     required this.home,
     this.onGenerateInitialRoutes,
+    this.builder,
   });
 
   final Widget home;
+  final TransitionBuilder? builder;
   final InitialRouteListFactory? onGenerateInitialRoutes;
 
   @override
@@ -62,6 +70,7 @@ class ThemedApp extends StatelessWidget {
     );
     return MaterialApp(
       title: 'gUSo',
+      builder: builder,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
@@ -113,7 +122,25 @@ class _SessionGateState extends State<_SessionGate> {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GusoLogo(),
+                    SizedBox(height: 12),
+                    SkeletonBox(width: 240, height: 12),
+                    SizedBox(height: 8),
+                    SkeletonBox(width: 160, height: 12),
+                    SizedBox(height: 16),
+                    LoadingState(
+                      compact: true,
+                      title: 'Checking your session...',
+                    ),
+                  ],
+                ),
+              ),
+            ),
           );
         }
 

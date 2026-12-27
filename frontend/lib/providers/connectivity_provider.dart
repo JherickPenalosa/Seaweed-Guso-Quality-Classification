@@ -5,10 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../services/connectivity_service.dart';
 
 class ConnectivityProvider extends ChangeNotifier {
-  ConnectivityProvider({
-    ConnectivityService? connectivityService,
-  }) : _connectivityService =
-            connectivityService ?? ConnectivityService() {
+  ConnectivityProvider({ConnectivityService? connectivityService})
+    : _connectivityService = connectivityService ?? ConnectivityService() {
     _initialize();
   }
 
@@ -23,46 +21,44 @@ class ConnectivityProvider extends ChangeNotifier {
   bool get isOffline => !_isOnline;
   bool get isInitialized => _isInitialized;
 
-  Future<void> _initialize() async {
+  bool _disposed = false;
+  int _revision = 0;
+
+  void _update(bool online) {
+    if (_disposed) return;
+    _revision++;
+    if (_isInitialized && _isOnline == online) return;
+    _isInitialized = true;
+    _isOnline = online;
+    notifyListeners();
+  }
+
+  void _initialize() {
     try {
-      _isOnline = await _connectivityService.hasConnection();
-      _isInitialized = true;
-      notifyListeners();
-
-      _connectionSubscription =
-          _connectivityService.connectionStream.listen(
-        (isOnline) {
-          if (_isOnline == isOnline) {
-            return;
-          }
-
-          _isOnline = isOnline;
-          notifyListeners();
-        },
+      _connectionSubscription = _connectivityService.connectionStream.listen(
+        _update,
+        onError: (Object error) => debugPrint('Connection monitor: $error'),
       );
-    } catch (_) {
-      _isInitialized = true;
-      notifyListeners();
+    } catch (error) {
+      debugPrint('Connection monitor: $error');
     }
+    unawaited(refreshConnection());
   }
 
   Future<void> refreshConnection() async {
+    final revision = ++_revision;
     try {
-      final isOnline =
-          await _connectivityService.hasConnection();
-
-      if (_isOnline != isOnline) {
-        _isOnline = isOnline;
-        notifyListeners();
-      }
+      final online = await _connectivityService.hasConnection();
+      // A newer browser event takes precedence over a pending check.
+      if (revision == _revision) _update(online);
     } catch (_) {
-      // Keep the previous connectivity state
-      // if the connectivity check fails.
+      if (revision == _revision && !_isInitialized) _update(_isOnline);
     }
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _connectionSubscription?.cancel();
     super.dispose();
   }
