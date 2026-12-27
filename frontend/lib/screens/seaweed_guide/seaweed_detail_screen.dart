@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
+import '../../widgets/seaweed_guide/guide_photo.dart';
 import '../../widgets/seaweed_guide/guide_page.dart';
 import '../../models/seaweed_info.dart';
 import '../../providers/seaweed_language_provider.dart';
@@ -108,31 +109,9 @@ class SeaweedDetailScreen extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.large - 2),
-              child: Image.asset(
+              child: GuidePhoto(
                 seaweed.imagePath,
-                semanticLabel: seaweed.getName(language),
-                width: double.infinity,
-                height: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.image_not_supported_outlined,
-                          size: 54,
-                          color: colors.muted,
-                        ),
-                        SizedBox(height: 12),
-                        Text(
-                          'Image not available',
-                          style: TextStyle(color: colors.muted, fontSize: 14),
-                        ),
-                      ],
-                    ),
-                  );
-                },
+                label: seaweed.getName(language),
               ),
             ),
           );

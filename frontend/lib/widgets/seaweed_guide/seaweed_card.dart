@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
+import 'guide_photo.dart';
 import '../../models/seaweed_info.dart';
 import '../../providers/seaweed_language_provider.dart';
 
@@ -35,17 +36,7 @@ class SeaweedCard extends StatelessWidget {
           children: [
             AspectRatio(
               aspectRatio: 16 / 9,
-              child: Image.asset(
-                seaweed.imagePath,
-                fit: BoxFit.cover,
-                excludeFromSemantics: true,
-                errorBuilder: (_, _, _) => Center(
-                  child: Icon(
-                    Icons.image_not_supported_outlined,
-                    color: colors.description,
-                  ),
-                ),
-              ),
+              child: GuidePhoto(seaweed.imagePath),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),

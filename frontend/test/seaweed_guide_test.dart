@@ -1,3 +1,4 @@
+import 'package:frontend/widgets/seaweed_guide/guide_photo.dart';
 import 'package:frontend/app/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +40,15 @@ void main() {
   }
 
   for (final theme in [AppTheme.darkTheme, AppTheme.lightTheme]) {
+    testWidgets('${theme.brightness} missing guide photo', (tester) async {
+      await show(
+        tester,
+        320,
+        const GuidePhoto('assets/missing.jpg'),
+        theme: theme,
+      );
+      expect(find.text('Photo unavailable'), findsOneWidget);
+    });
     for (final width in [320.0, 768.0, 1440.0]) {
       testWidgets(
         '${theme.brightness} guide search, language and detail at $width',
@@ -49,6 +59,8 @@ void main() {
           await tester.enterText(find.byType(TextField), 'no-such-seaweed');
           await tester.pumpAndSettle();
           expect(find.byType(SeaweedCard), findsNothing);
+          await press(tester, find.text('Clear Search'));
+          expect(find.byType(SeaweedCard), findsWidgets);
           await tester.enterText(find.byType(TextField), 'guso');
           await tester.pumpAndSettle();
           expect(find.byType(SeaweedCard), findsOneWidget);
