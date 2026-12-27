@@ -8,7 +8,13 @@ class SettingsProvider extends ChangeNotifier {
   ThemeMode get themeMode => _mode ?? ThemeMode.dark;
   bool _disposed = false;
 
+  bool _restoring = false;
+  bool get restoringAppearance => _restoring && _mode == null;
+
   Future<void> restoreAppearance() async {
+    if (_restoring || _mode != null || _disposed) return;
+    _restoring = true;
+    notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
       if (_disposed || _mode != null) return;
@@ -17,9 +23,11 @@ class SettingsProvider extends ChangeNotifier {
         (mode) => mode.name == stored,
         orElse: () => ThemeMode.dark,
       );
-      notifyListeners();
     } catch (_) {
       // Blocked browser storage should never prevent sign-in.
+    } finally {
+      _restoring = false;
+      if (!_disposed) notifyListeners();
     }
   }
 

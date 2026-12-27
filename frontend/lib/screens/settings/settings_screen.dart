@@ -1,3 +1,5 @@
+import '../../widgets/common/skeleton_box.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -6,6 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
+import '../../widgets/common/loading_state.dart';
+import '../../widgets/common/status_banner.dart';
 import '../../widgets/landing/landing_background.dart';
 import '../../widgets/layout/page_content.dart';
 import '../../widgets/common/confirmation_dialog.dart';
@@ -70,66 +74,86 @@ class _SettingsContent extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 8,
-                        children: [
-                          for (final (mode, label, icon) in const [
-                            (
-                              ThemeMode.light,
-                              'Light',
-                              Icons.light_mode_outlined,
-                            ),
-                            (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
-                            (
-                              ThemeMode.system,
-                              'System',
-                              Icons.brightness_auto_outlined,
-                            ),
-                          ])
-                            ChoiceChip(
-                              avatar: Icon(
-                                icon,
-                                size: 19,
-                                color: settings.themeMode == mode
-                                    ? colors.primary
-                                    : colors.description,
+                      if (settings.restoringAppearance)
+                        Semantics(
+                          label: 'Loading appearance',
+                          child: Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
+                            children: [
+                              SkeletonBox(width: 92, height: 48),
+                              SkeletonBox(width: 92, height: 48),
+                              SkeletonBox(width: 108, height: 48),
+                            ],
+                          ),
+                        )
+                      else
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: [
+                            for (final (mode, label, icon) in const [
+                              (
+                                ThemeMode.light,
+                                'Light',
+                                Icons.light_mode_outlined,
                               ),
-                              label: Text(label),
-                              labelStyle: TextStyle(
-                                color: settings.themeMode == mode
-                                    ? colors.primary
-                                    : colors.heading,
-                                fontWeight: FontWeight.w600,
+                              (
+                                ThemeMode.dark,
+                                'Dark',
+                                Icons.dark_mode_outlined,
                               ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
+                              (
+                                ThemeMode.system,
+                                'System',
+                                Icons.brightness_auto_outlined,
                               ),
-                              selected: settings.themeMode == mode,
-                              selectedColor: colors.selection,
-                              backgroundColor: colors.surface,
-                              side: BorderSide(
-                                color: settings.themeMode == mode
-                                    ? colors.primary
-                                    : colors.panelBorder,
-                              ),
-                              onSelected: (selected) async {
-                                if (!selected) return;
-                                final saved = await settings.setThemeMode(mode);
-                                if (!saved && context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Appearance changed for this session. Browser storage is unavailable.',
-                                      ),
-                                    ),
+                            ])
+                              ChoiceChip(
+                                avatar: Icon(
+                                  icon,
+                                  size: 19,
+                                  color: settings.themeMode == mode
+                                      ? colors.primary
+                                      : colors.description,
+                                ),
+                                label: Text(label),
+                                labelStyle: TextStyle(
+                                  color: settings.themeMode == mode
+                                      ? colors.primary
+                                      : colors.heading,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                selected: settings.themeMode == mode,
+                                selectedColor: colors.selection,
+                                backgroundColor: colors.surface,
+                                side: BorderSide(
+                                  color: settings.themeMode == mode
+                                      ? colors.primary
+                                      : colors.panelBorder,
+                                ),
+                                onSelected: (selected) async {
+                                  if (!selected) return;
+                                  final saved = await settings.setThemeMode(
+                                    mode,
                                   );
-                                }
-                              },
-                            ),
-                        ],
-                      ),
+                                  if (!saved && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Appearance changed for this session. Browser storage is unavailable.',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
                       const SizedBox(height: 8),
                       Text(
                         'System follows your device appearance. Your choice is saved in this browser.',
@@ -282,6 +306,7 @@ class _DeleteAccountTileState extends State<_DeleteAccountTile> {
   );
 
   bool _isDeleting = false;
+  String? _deleteError;
 
   Future<void> _onDeletePressed() async {
     if (_isDeleting) return;
@@ -293,10 +318,17 @@ class _DeleteAccountTileState extends State<_DeleteAccountTile> {
     );
 
     if (!mounted || password == null) return;
-    setState(() => _isDeleting = true);
+    setState(() {
+      _deleteError = null;
+      _isDeleting = true;
+    });
 
     bool serverConfirmedDeletion = false;
     try {
+      if (!AuthService.hasAccessToken) {
+        _notify('Please log in again to manage your account.');
+        return;
+      }
       final response = await http
           .delete(
             Uri.parse('$_apiBaseUrl/auth/me'),
@@ -308,25 +340,22 @@ class _DeleteAccountTileState extends State<_DeleteAccountTile> {
           )
           .timeout(const Duration(seconds: 30));
 
-      dynamic responseData;
-      try {
-        responseData = jsonDecode(response.body);
-      } on FormatException {
-        throw Exception(
-          'Unexpected server response (HTTP ${response.statusCode}).',
-        );
-      }
-
-      if (response.statusCode != 200) {
-        var message = 'Account deletion failed (HTTP ${response.statusCode}).';
-        if (responseData is Map && responseData['detail'] is String) {
-          message = responseData['detail'] as String;
-        }
-        throw Exception(message);
-      }
-
-      if (responseData is! Map || responseData['deleted'] != true) {
-        throw Exception('The server did not confirm account deletion.');
+      final responseData = jsonDecode(response.body);
+      if (response.statusCode != 200 ||
+          responseData is! Map ||
+          responseData['deleted'] != true) {
+        final detail = responseData is Map ? responseData['detail'] : null;
+        _notify(switch (detail) {
+          'Current password is incorrect.' ||
+          'Incorrect password. Account was not deleted.' =>
+            'Incorrect password. Your account was not deleted.',
+          'Account is no longer available.' =>
+            'This account is no longer available.',
+          _ when response.statusCode == 401 =>
+            'Please log in again to manage your account.',
+          _ => _unconfirmed,
+        });
+        return;
       }
 
       serverConfirmedDeletion = true;
@@ -346,50 +375,66 @@ class _DeleteAccountTileState extends State<_DeleteAccountTile> {
         'before trying to delete it again.',
       );
     } on http.ClientException {
-      _notify('Cannot reach the gUSo backend. Check your connection.');
-    } catch (error) {
+      _notify('Check your connection. $_unconfirmed');
+    } catch (_) {
       if (serverConfirmedDeletion) {
         _notify(
           'Your account was deleted on the server, but browser sign-out '
           "did not finish. Clear this site's stored data before reuse.",
         );
       } else {
-        _notify(error.toString().replaceFirst('Exception: ', ''));
+        _notify(_unconfirmed);
       }
     } finally {
       if (mounted) setState(() => _isDeleting = false);
     }
   }
 
+  static const _unconfirmed =
+      'We could not confirm deletion. Check whether your account still exists before trying again.';
+
   void _notify(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    setState(() => _deleteError = message);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _deleteError != null) {
+        Scrollable.ensureVisible(context, alignment: 1);
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return ListTile(
-      enabled: !_isDeleting,
-      leading: _isDeleting
-          ? const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(Icons.delete_forever_outlined, color: colors.error),
-      title: Text(
-        _isDeleting ? 'Deleting account...' : 'Delete account',
-        style: TextStyle(color: colors.error, fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(
-        'Permanently remove your account, saved classifications, and images.',
-        style: TextStyle(color: colors.description),
-      ),
-      trailing: Icon(Icons.chevron_right_rounded, color: colors.description),
-      onTap: _isDeleting ? null : _onDeletePressed,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          enabled: !_isDeleting,
+          leading: _isDeleting
+              ? const BusyIcon()
+              : Icon(Icons.delete_forever_outlined, color: colors.error),
+          title: Text(
+            _isDeleting ? 'Deleting account...' : 'Delete account',
+            style: TextStyle(color: colors.error, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            'Permanently remove your account, saved classifications, and images.',
+            style: TextStyle(color: colors.description),
+          ),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            color: colors.description,
+          ),
+          onTap: _isDeleting ? null : _onDeletePressed,
+        ),
+        if (_deleteError != null)
+          StatusBanner(
+            kind: StatusKind.error,
+            message: _deleteError!,
+            onDismiss: () => setState(() => _deleteError = null),
+          ),
+      ],
     );
   }
 }
