@@ -1,5 +1,6 @@
+import '../../widgets/common/skeleton_box.dart';
+
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -22,10 +23,9 @@ import '../../providers/classification_provider.dart';
 
 import '../../providers/settings_provider.dart';
 import '../../widgets/common/error_message.dart';
-import '../../providers/connectivity_provider.dart';
-import '../../widgets/common/offline_banner.dart';
 
 import '../../services/classification_service.dart';
+import '../../services/save_confirmation.dart';
 import '../../services/auth_service.dart';
 
 class ClassificationScreen extends StatefulWidget {
@@ -41,6 +41,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
 
   SelectedImage? _selectedImage;
 
+  bool _isPicking = false;
   bool _isAnalyzing = false;
   bool _isSaved = false;
   bool _isSaving = false;
@@ -71,38 +72,26 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     'assets/images/carousel/carousel_7.jpg',
   ];
 
-  void _handleImageChanged(SelectedImage? image) {
-    if (_isSaving) return;
-    setState(() {
-      _selectedImage = image;
-      _result = null;
-      _isSaved = false;
-      _isSaving = false;
-      _saveFailed = false;
-      _errorMessage = null;
-    });
-
-    context.read<ClassificationProvider>().setUnsavedResult(false);
-    context.read<ClassificationProvider>().clearSelectedRecord();
-  }
-
-  void _uploadNext() {
-    if (_isSaving) return;
-    final settings = context.read<SettingsProvider>();
-
+  Future<void> _handleImageChanged(SelectedImage? image) async {
+    if (_isSaving || _isAnalyzing || _isPicking) return;
     if (_result?.canSave == true &&
         !_isSaved &&
-        settings.confirmBeforeDiscard) {
-      _showUnsavedWarning();
-      return;
+        context.read<SettingsProvider>().confirmBeforeDiscard) {
+      final discard = await _confirmDiscard();
+      if (!mounted || !discard) return;
     }
-
-    _resetClassification();
+    _resetClassification(image);
   }
 
   // Persist the classification in PostgreSQL before updating the local UI.
   Future<void> _saveResult() async {
-    if (!_hasResult || _isSaved || _isSaving || _selectedImage == null) return;
+    if (!_hasResult ||
+        _isSaved ||
+        _isSaving ||
+        _isPicking ||
+        _selectedImage == null) {
+      return;
+    }
 
     final image = _selectedImage!;
     final result = _result!;
@@ -136,32 +125,15 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
           )
           .timeout(const Duration(seconds: 30));
 
-      if (response.statusCode == 401) {
-        throw Exception('Your session expired. Please log in again.');
-      }
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        String detail = 'Server returned HTTP ${response.statusCode}.';
-        try {
-          final decoded = jsonDecode(response.body);
-          if (decoded is Map && decoded['detail'] is String) {
-            detail = decoded['detail'] as String;
-          }
-        } on FormatException {
-          // Keep the safe status-code message for non-JSON responses.
-        }
-        throw Exception(detail);
-      }
-
-      final decoded = jsonDecode(response.body);
-      if (decoded is! Map ||
-          decoded['is_saved'] != true ||
-          decoded['classification_id'] != classificationId) {
-        throw const FormatException(
-          'The backend did not confirm saving this classification.',
-        );
-      }
-
       if (!mounted) return;
+      final failure = saveConfirmationError(response, classificationId);
+      if (failure != null) {
+        setState(() {
+          _saveFailed = true;
+          _errorMessage = failure;
+        });
+        return;
+      }
 
       // The server ID—not a temporary timestamp—is the history record ID.
       final record = ClassificationRecord(
@@ -178,18 +150,18 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
         _isSaved = true;
         _saveFailed = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Classification saved to History.')),
-      );
     } catch (error) {
       if (!mounted) return;
-      final message = error
-          .toString()
-          .replaceFirst('Exception: ', '')
-          .replaceFirst('FormatException: ', '');
+      final message = switch (error) {
+        TimeoutException() =>
+          'Saving timed out. Check History before retrying.',
+        http.ClientException() =>
+          'Could not reach gUSo. Check History when you reconnect.',
+        _ => 'Your result is still here. Check History before retrying.',
+      };
       setState(() {
         _saveFailed = true;
-        _errorMessage = 'Could not save classification: $message';
+        _errorMessage = message;
       });
     } finally {
       if (mounted) {
@@ -198,10 +170,10 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     }
   }
 
-  void _resetClassification() {
+  void _resetClassification(SelectedImage? image) {
     if (_isSaving) return;
     setState(() {
-      _selectedImage = null;
+      _selectedImage = image;
       _result = null;
       _isSaved = false;
       _isAnalyzing = false;
@@ -215,14 +187,14 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
     context.read<ClassificationProvider>().clearSelectedRecord();
   }
 
-  Future<void> _showUnsavedWarning() async {
+  Future<bool> _confirmDiscard() async {
     final shouldContinue = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => ConfirmationDialog(
         title: 'Discard unsaved result?',
         icon: Icons.warning_amber_rounded,
         content: Text(
-          'Uploading another image will discard this result. Cancel to return and save it to History.',
+          'Continuing will discard this result. Cancel to return and save it to History.',
         ),
         action: 'Discard result',
         destructive: true,
@@ -230,25 +202,11 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
       ),
     );
 
-    if (shouldContinue == true) {
-      _resetClassification();
-    }
+    return shouldContinue == true;
   }
 
   Future<void> _classifyImage() async {
-    final connectivity = context.read<ConnectivityProvider>();
-
-    if (connectivity.isOffline) {
-      setState(() {
-        _errorMessage =
-            'No internet connection. Connect to the internet '
-            'and try classification again.';
-      });
-
-      return;
-    }
-
-    if (!_hasImage || _isAnalyzing || _isSaving) {
+    if (!_hasImage || _isAnalyzing || _isPicking || _isSaving) {
       return;
     }
 
@@ -281,39 +239,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
         return;
       }
 
-      setState(() {
-        switch (e.type) {
-          case ClassificationFailureType.invalidImage:
-            _errorMessage =
-                'The selected image could not be processed. '
-                'Please upload a valid PNG, JPG, or JPEG image.';
-            break;
-
-          case ClassificationFailureType.serviceUnavailable:
-            _errorMessage =
-                'The classification service is currently unavailable. '
-                'Please try again later.';
-            break;
-
-          case ClassificationFailureType.requestTimeout:
-            _errorMessage =
-                'The classification request took too long. '
-                'Please check your connection and try again.';
-            break;
-
-          case ClassificationFailureType.serverError:
-            _errorMessage =
-                'The server encountered an error while processing the image. '
-                'Please try again.';
-            break;
-
-          case ClassificationFailureType.unknown:
-            _errorMessage =
-                'An unexpected classification error occurred. '
-                'Please try again.';
-            break;
-        }
-      });
+      setState(() => _errorMessage = e.message);
     } catch (_) {
       if (!mounted) {
         return;
@@ -447,6 +373,7 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                       itemBuilder: (context, index) {
                         return Image.asset(
                           _carouselImages[index % _carouselImages.length],
+                          frameBuilder: skeletonImageFrame,
                           semanticLabel:
                               'Slide ${index % _carouselImages.length + 1} of ${_carouselImages.length}',
                           width: double.infinity,
@@ -607,7 +534,6 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final connectivity = context.watch<ConnectivityProvider>();
     return LandingBackground.workspace(
       child: SingleChildScrollView(
         child: PageContent(
@@ -616,30 +542,15 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
             children: [
               _buildWelcomeSection(context),
 
-              if (connectivity.isOffline) ...[
-                const SizedBox(height: 16),
+              const SizedBox(height: 24),
 
-                OfflineBanner(
-                  message:
-                      'Internet connection is required to classify '
-                      'Guso images. You can still review the selected '
-                      'image while offline.',
-                  onRetry: () async {
-                    final connectivityProvider = context
-                        .read<ConnectivityProvider>();
-
-                    await connectivityProvider.refreshConnection();
-
-                    if (!mounted) return;
-
-                    if (connectivityProvider.isOnline) {
-                      setState(() {
-                        _errorMessage = null;
-                      });
-                    }
-                  },
-                ),
-              ],
+              ImageUploadArea(
+                image: _selectedImage,
+                isSaving: _isSaving,
+                onImageChanged: _handleImageChanged,
+                onPickingChanged: (busy) => setState(() => _isPicking = busy),
+                isAnalyzing: _isAnalyzing,
+              ),
 
               if (_errorMessage != null && !_saveFailed) ...[
                 const SizedBox(height: 16),
@@ -654,15 +565,6 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                 ),
               ],
 
-              const SizedBox(height: 24),
-
-              ImageUploadArea(
-                image: _selectedImage,
-                isSaving: _isSaving,
-                onImageChanged: _handleImageChanged,
-                isAnalyzing: _isAnalyzing,
-              ),
-
               if (!_hasImage) ...[
                 const SizedBox(height: 20),
                 const SizedBox(width: double.infinity, child: _PhotoTips()),
@@ -673,8 +575,9 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                 ClassificationReport(result: _result!),
                 const SizedBox(height: 24),
                 ResultActions(
-                  onUploadNext: _uploadNext,
+                  onUploadNext: () => _handleImageChanged(null),
                   onSave: _saveResult,
+                  isBusy: _isPicking,
                   isSaved: _isSaved,
                   isSaving: _isSaving,
                   canSaveResult: _result!.canSave,
@@ -689,25 +592,15 @@ class _ClassificationScreenState extends State<ClassificationScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed:
-                        _hasImage &&
-                            !_isAnalyzing &&
-                            !_hasResult &&
-                            connectivity.isOnline
-                        ? _classifyImage
-                        : null,
+                    onPressed: _isAnalyzing || _isPicking || _isSaving
+                        ? null
+                        : _classifyImage,
                     icon: Icon(
                       _isAnalyzing
                           ? Icons.hourglass_top_rounded
                           : Icons.auto_awesome_outlined,
                     ),
-                    label: Text(
-                      _isAnalyzing
-                          ? 'Analyzing...'
-                          : connectivity.isOffline
-                          ? 'Offline'
-                          : 'Classify',
-                    ),
+                    label: Text(_isAnalyzing ? 'Analyzing...' : 'Classify'),
                   ),
                 ),
               ],

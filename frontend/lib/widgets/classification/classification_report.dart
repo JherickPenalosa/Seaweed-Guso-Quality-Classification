@@ -100,9 +100,15 @@ class ClassificationReport extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      result.message.trim().isEmpty
-                          ? 'Upload a clear, well-lit photo of guso to try again.'
-                          : result.message,
+                      switch (result.eligibilityStatus) {
+                        'not_seaweed' => 'Choose a photo with guso clearly visible in the frame.',
+                        'other_seaweed' => 'Only guso (Kappaphycus) is supported. Choose a close-up of guso.',
+                        'uncertain' => 'Try a sharper close-up of guso in even lighting with a plain background.',
+                        _ =>
+                          result.message.trim().isEmpty
+                              ? 'Upload a clear, well-lit photo of guso to try again.'
+                              : result.message,
+                      },
                       style: TextStyle(color: colors.description, height: 1.5),
                     ),
                   ],
@@ -247,13 +253,22 @@ class _GradePanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Quality grade', style: caption),
-          Text(
-            grade,
-            style: TextStyle(
-              color: accent,
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
+          Semantics(
+            liveRegion: true,
+            header: true,
+            child: Text('Quality grade', style: caption),
+          ),
+          Semantics(
+            liveRegion: true,
+            label: 'Quality grade: $grade',
+            excludeSemantics: true,
+            child: Text(
+              grade,
+              style: TextStyle(
+                color: accent,
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           if (showConfidence && confidence != null && confidence.isFinite) ...[

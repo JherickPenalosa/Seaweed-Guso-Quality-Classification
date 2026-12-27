@@ -1,3 +1,5 @@
+import 'package:frontend/services/save_confirmation.dart';
+import 'package:http/http.dart' as http;
 import 'package:frontend/app/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,76 @@ import 'package:frontend/widgets/classification/result_actions.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  test('Only a confirmed save for the active record counts as success', () {
+    expect(
+      saveConfirmationError(
+        http.Response('{"is_saved":true,"classification_id":231}', 200),
+        231,
+      ),
+      isNull,
+    );
+    for (final body in [
+      '{}',
+      'not json',
+      '{"is_saved":false,"classification_id":231}',
+      '{"is_saved":true,"classification_id":232}',
+    ]) {
+      expect(
+        saveConfirmationError(http.Response(body, 200), 231),
+        contains('Check History'),
+      );
+    }
+    for (final status in [401, 403, 404, 429, 500, 503]) {
+      final reason = saveConfirmationError(
+        http.Response('{"detail":"private diagnostic"}', status),
+        231,
+      );
+      expect(reason, isNotNull);
+      expect(reason, isNot(contains('private diagnostic')));
+    }
+  });
+
+  for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+    testWidgets('Saving and saved controls in ${theme.brightness}', (
+      tester,
+    ) async {
+      var uploads = 0;
+      Future<void> render(bool saving) => tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SizedBox(
+                width: 300,
+                child: MediaQuery(
+                  data: const MediaQueryData(disableAnimations: true),
+                  child: ResultActions(
+                    canSaveResult: true,
+                    isSaving: saving,
+                    isSaved: !saving,
+                    onSave: () => fail('Unexpected duplicate save'),
+                    onUploadNext: () => uploads++,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await render(true);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Saving to History...'), findsOneWidget);
+      await tester.tap(find.text('Saving...'));
+      await tester.tap(find.text('Next image'));
+      expect(uploads, 0);
+      await render(false);
+      expect(find.text('Classification saved to History.'), findsOneWidget);
+      await tester.tap(find.text('Saved'));
+      await tester.tap(find.text('Next image'));
+      expect(uploads, 1);
+    });
+  }
+
   testWidgets('Non-seaweed rejection explains why saving is unavailable', (
     tester,
   ) async {

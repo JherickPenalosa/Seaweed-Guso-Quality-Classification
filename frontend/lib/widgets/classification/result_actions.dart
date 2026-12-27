@@ -1,4 +1,5 @@
-import '../../app/theme.dart';
+import '../common/loading_state.dart';
+import '../common/status_banner.dart';
 
 import 'package:flutter/material.dart';
 
@@ -36,7 +37,6 @@ class ResultActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final canUploadNext = !isSaving && !isBusy;
     final canSave = !isSaved && !isSaving && !isBusy;
 
@@ -50,36 +50,36 @@ class ResultActions extends StatelessWidget {
             label: const Text('Upload another image'),
           ),
           const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: null,
-            icon: const Icon(Icons.block, size: 18),
-            label: const Text('Save unavailable'),
-          ),
+          const Center(child: Text('Save unavailable')),
         ],
       );
     }
 
-    String statusText;
-    IconData statusIcon;
-
-    if (isSaving) {
-      statusText = 'Saving classification to History...';
-      statusIcon = Icons.sync_outlined;
-    } else if (saveFailed) {
-      statusText = saveError ?? 'Could not save to History. Please try again.';
-      statusIcon = Icons.error_outline;
-    } else if (isSaved) {
-      statusText = 'Classification saved to History.';
-      statusIcon = Icons.check_circle_outline;
-    } else {
-      statusText =
-          'Not saved yet. Uploading another image may discard this result.';
-      statusIcon = Icons.info_outline;
-    }
+    final status = isSaving
+        ? const StatusBanner(
+            kind: StatusKind.info,
+            message: 'Saving to History...',
+          )
+        : isSaved
+        ? const StatusBanner(
+            kind: StatusKind.success,
+            message: 'Classification saved to History.',
+          )
+        : saveFailed
+        ? StatusBanner(
+            kind: StatusKind.error,
+            title: 'Save not confirmed',
+            message:
+                saveError ?? 'Your result is still here. Try saving again.',
+          )
+        : const StatusBanner(
+            kind: StatusKind.info,
+            message: 'Save this assessment to History before choosing another photo.',
+          );
 
     Widget uploadButton({required bool compact}) {
-      return SizedBox(
-        height: 56,
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
         child: OutlinedButton.icon(
           onPressed: canUploadNext ? onUploadNext : null,
           icon: const Icon(Icons.add_photo_alternate_outlined, size: 20),
@@ -89,16 +89,12 @@ class ResultActions extends StatelessWidget {
     }
 
     Widget saveButton() {
-      return SizedBox(
-        height: 56,
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
         child: ElevatedButton.icon(
           onPressed: canSave ? onSave : null,
           icon: isSaving
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const BusyIcon()
               : Icon(
                   isSaved ? Icons.check_circle_outline : Icons.save_outlined,
                   size: 20,
@@ -118,11 +114,15 @@ class ResultActions extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 520;
+        final compact =
+            constraints.maxWidth < 520 ||
+            MediaQuery.textScalerOf(context).scale(16) > 20;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            status,
+            const SizedBox(height: 12),
             if (compact)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,52 +140,6 @@ class ResultActions extends StatelessWidget {
                   Expanded(child: saveButton()),
                 ],
               ),
-            const SizedBox(height: 12),
-            Semantics(
-              liveRegion: true,
-              child: Container(
-                padding: saveFailed
-                    ? const EdgeInsets.all(14)
-                    : EdgeInsets.zero,
-                decoration: saveFailed
-                    ? BoxDecoration(
-                        color: colors.isLight
-                            ? colors.errorContainer
-                            : const Color(0xFF381919),
-                        borderRadius: BorderRadius.circular(12),
-                      )
-                    : null,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      statusIcon,
-                      color: saveFailed
-                          ? colors.isLight
-                                ? colors.error
-                                : const Color(0xFFFFB4AB)
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                      size: 17,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        statusText,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: saveFailed
-                              ? colors.isLight
-                                    ? colors.error
-                                    : const Color(0xFFFFB4AB)
-                              : Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: saveFailed ? 15 : 13,
-                          height: 1.4,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
         );
       },

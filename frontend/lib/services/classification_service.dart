@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -7,8 +8,9 @@ import '../models/classification_result.dart';
 import '../models/selected_image.dart';
 import 'auth_service.dart';
 
-
 enum ClassificationFailureType {
+  sessionExpired,
+  unreachable,
   invalidImage,
   serviceUnavailable,
   requestTimeout,
@@ -50,7 +52,10 @@ class ClassificationService {
 
     // Make sure the user is logged in.
     if (!AuthService.hasAccessToken) {
-      throw Exception('Please log in before classifying an image.');
+      throw const ClassificationServiceException(
+        type: ClassificationFailureType.sessionExpired,
+        message: 'Log in again to classify a photo.',
+      );
     }
 
     final uri = Uri.parse('$_baseUrl/classifications/');
@@ -72,36 +77,7 @@ class ClassificationService {
       ),
     );
 
-    // Send image to FastAPI.
-    final streamedResponse = await request.send().timeout(
-      const Duration(seconds: 60),
-    );
-
-    final response = await http.Response.fromStream(streamedResponse);
-
-    // Handle expired or invalid JWT.
-    if (response.statusCode == 401) {
-      throw Exception(
-        'Your login session is invalid or expired. '
-        'Please log in again.',
-      );
-    }
-
-    if (response.statusCode == 503) {
-      throw const ClassificationServiceException(
-        type: ClassificationFailureType.serviceUnavailable,
-        message: 'The classification service is currently unavailable.',
-      );
-    }
-
-    // Handle other API errors.
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception(
-        'Classification failed '
-        '(${response.statusCode}): '
-        '${response.body}',
-      );
-    }
+    final response = await sendClassification(request);
 
     // Decode FastAPI response.
     final decoded = jsonDecode(response.body);
@@ -135,4 +111,57 @@ class ClassificationService {
         return MediaType('image', 'jpeg');
     }
   }
+}
+
+/// Time the entire response, including the body. Never replay an upload.
+Future<http.Response> sendClassification(
+  http.BaseRequest request, {
+  Duration timeout = const Duration(seconds: 60),
+}) async {
+  final http.Response response;
+  try {
+    response = await request
+        .send()
+        .then(http.Response.fromStream)
+        .timeout(timeout);
+  } on TimeoutException {
+    throw const ClassificationServiceException(
+      type: ClassificationFailureType.requestTimeout,
+      message: 'The assessment timed out. Your photo is still selected.',
+    );
+  } on http.ClientException {
+    throw const ClassificationServiceException(
+      type: ClassificationFailureType.unreachable,
+      message: 'Could not reach gUSo. Check your connection and try again.',
+    );
+  }
+  final status = response.statusCode;
+  if (status >= 200 && status < 300) return response;
+  final (type, message) = switch (status) {
+    401 => (
+      ClassificationFailureType.sessionExpired,
+      'Your session expired. Log in again to classify a photo.',
+    ),
+    408 || 504 => (
+      ClassificationFailureType.requestTimeout,
+      'The assessment timed out. Your photo is still selected.',
+    ),
+    502 || 503 => (
+      ClassificationFailureType.serviceUnavailable,
+      'Quality assessment is temporarily unavailable. Your photo is still selected. Try again later.',
+    ),
+    400 || 415 || 422 => (
+      ClassificationFailureType.invalidImage,
+      'Choose a valid PNG or JPEG photo.',
+    ),
+    413 => (
+      ClassificationFailureType.invalidImage,
+      'This photo is too large. Choose a smaller image.',
+    ),
+    _ => (
+      ClassificationFailureType.serverError,
+      'gUSo could not process this photo. Please try again.',
+    ),
+  };
+  throw ClassificationServiceException(type: type, message: message);
 }
