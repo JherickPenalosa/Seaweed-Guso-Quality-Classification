@@ -4,21 +4,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/theme.dart';
+import '../../widgets/common/loading_state.dart';
+import '../../widgets/common/status_banner.dart';
 import '../../services/auth_service.dart';
 
 enum ForgotPasswordReturnAction { login, register }
 
 enum _RecoveryStage { requestCode, resetPassword }
 
+enum _Operation { request, resend, reset }
+
 class ForgotPasswordScreen extends StatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.service = const AuthService()});
+  final AuthService service;
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final AuthService _authService = const AuthService();
+  AuthService get _authService => widget.service;
   final TextEditingController _identifierController = TextEditingController();
   final TextEditingController _codeController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -28,7 +33,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   _RecoveryStage _stage = _RecoveryStage.requestCode;
   String _requestedIdentifier = '';
   String? _feedback;
-  bool _busy = false;
+  _Operation? _operation;
+  bool get _busy => _operation != null;
+  bool _feedbackError = false;
   bool _showNewPassword = false;
   bool _showConfirmPassword = false;
   int _resendSeconds = 0;
@@ -51,7 +58,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   void _showFeedback(String message) {
     if (!mounted) return;
-    setState(() => _feedback = message);
+    setState(() {
+      _feedbackError = true;
+      _feedback = message;
+    });
   }
 
   String _messageFrom(Object error) {
@@ -92,7 +102,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      _busy = true;
+      _operation = resend ? _Operation.resend : _Operation.request;
       _feedback = null;
     });
 
@@ -103,6 +113,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         _requestedIdentifier = identifier;
         _stage = _RecoveryStage.resetPassword;
         _codeController.clear();
+        _feedbackError = false;
         _feedback =
             'If this account has a verified recovery number, '
             'a six-digit code will be sent to it. Enter the code below.';
@@ -111,7 +122,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } catch (error) {
       _showFeedback(_messageFrom(error));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _operation = null);
     }
   }
 
@@ -137,7 +148,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      _busy = true;
+      _operation = _Operation.reset;
       _feedback = null;
     });
 
@@ -191,7 +202,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } catch (error) {
       _showFeedback(_messageFrom(error));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _operation = null);
     }
   }
 
@@ -230,7 +241,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           elevation: const WidgetStatePropertyAll(0),
           backgroundColor: WidgetStateProperty.resolveWith<Color>((states) {
             if (states.contains(WidgetState.disabled)) {
-              return colors.isLight ? colors.description : colors.selection;
+              return colors.selection;
             }
             if (states.contains(WidgetState.hovered)) {
               return colors.isLight ? const Color(0xFF205D16) : Colors.white;
@@ -238,7 +249,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             return colors.primary;
           }),
           foregroundColor: WidgetStatePropertyAll(
-            colors.isLight ? colors.onPrimary : Colors.black,
+            _busy ? colors.heading : colors.buttonInk,
           ),
           padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(horizontal: 28, vertical: 16),
@@ -249,14 +260,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ),
           ),
         ),
-        icon: _busy
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
+        icon: _busy && _operation != _Operation.resend
+            ? const BusyIcon()
             : Icon(icon),
-        label: Text(_busy ? 'Please wait...' : label),
+        label: Text(switch (_operation) {
+          _Operation.request => 'Sending code...',
+          _Operation.reset => 'Resetting password...',
+          _ => label,
+        }),
       ),
     );
   }
@@ -409,9 +420,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             onPressed: _busy || _resendSeconds > 0
                 ? null
                 : () => _requestCode(resend: true),
-            icon: const Icon(Icons.refresh_rounded),
+            icon: _operation == _Operation.resend
+                ? const BusyIcon()
+                : const Icon(Icons.refresh_rounded),
             label: Text(
-              _resendSeconds > 0
+              _operation == _Operation.resend
+                  ? 'Resending code...'
+                  : _resendSeconds > 0
                   ? 'Resend code in ${_resendSeconds}s'
                   : 'Resend recovery code',
             ),
@@ -480,17 +495,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         const SizedBox(height: 14),
         if (_feedback != null) ...[
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: colors.selection,
-              borderRadius: BorderRadius.circular(AppRadius.medium),
-            ),
-            child: Text(
-              _feedback!,
-              style: TextStyle(color: colors.heading, height: 1.45),
-            ),
+          StatusBanner(
+            kind: _feedbackError ? StatusKind.error : StatusKind.info,
+            message: _feedback!,
           ),
           const SizedBox(height: 18),
         ],

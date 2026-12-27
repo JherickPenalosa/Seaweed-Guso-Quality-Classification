@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:frontend/screens/landing/forgot_password_screen.dart';
 import 'package:frontend/app/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:frontend/screens/home/home_screen.dart';
@@ -47,7 +50,93 @@ class _Destination extends NavigatorObserver {
   }
 }
 
+class _DelayedAuth extends AuthService {
+  int calls = 0;
+  var pending = Completer<Map<String, dynamic>>();
+  @override
+  Future<Map<String, dynamic>> login({
+    required String identifier,
+    required String password,
+  }) {
+    calls++;
+    return pending.future;
+  }
+
+  @override
+  Future<Map<String, dynamic>> requestPasswordReset({
+    required String identifier,
+  }) {
+    calls++;
+    return pending.future;
+  }
+}
+
 void main() {
+  testWidgets(
+    'Pending login blocks duplicate submissions and retains input after failure',
+    (tester) async {
+      final service = _DelayedAuth();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AuthScreen(
+            page: AuthPage.login,
+            service: service,
+            navbar: (_) => const SizedBox.shrink(),
+            footer: (_) => const SizedBox.shrink(),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField).first, 'test@example.com');
+      await tester.enterText(find.byType(TextField).last, 'example-password');
+      final submit = tester
+          .widget<TextField>(find.byType(TextField).last)
+          .onSubmitted!;
+      submit('example-password');
+      submit('example-password');
+      await tester.pump();
+      expect(service.calls, 1);
+      expect(find.text('Logging in...'), findsOneWidget);
+      service.pending.completeError(Exception('Unable to connect.'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unable to connect.'), findsOneWidget);
+      expect(find.text('test@example.com'), findsOneWidget);
+      expect(find.text('Logging in...'), findsNothing);
+    },
+  );
+
+  testWidgets('Resending a recovery code leaves the reset action idle', (
+    tester,
+  ) async {
+    final service = _DelayedAuth();
+    await tester.binding.setSurfaceSize(const Size(420, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ForgotPasswordScreen(service: service),
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'test@example.com');
+    await tester.tap(find.text('Send recovery code'));
+    await tester.pump();
+    expect(find.text('Sending code...'), findsOneWidget);
+    service.pending.complete({});
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 61));
+    service.pending = Completer<Map<String, dynamic>>();
+    await tester.tap(find.text('Resend recovery code'));
+    await tester.pump();
+    expect(find.text('Resending code...'), findsOneWidget);
+    expect(find.text('Reset password'), findsOneWidget);
+    service.pending.completeError(Exception('Try again later.'));
+    await tester.pumpAndSettle();
+    expect(find.text('Try again later.'), findsOneWidget);
+    expect(service.calls, 2);
+  });
+
   for (final theme in [AppTheme.darkTheme, AppTheme.lightTheme]) {
     testWidgets(
       '${theme.brightness} registration verification supports SMS and email without sending a code',

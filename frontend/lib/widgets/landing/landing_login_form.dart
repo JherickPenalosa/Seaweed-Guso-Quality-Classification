@@ -6,11 +6,15 @@ import 'auth_layout.dart';
 class LandingLoginForm extends StatefulWidget {
   const LandingLoginForm({
     super.key,
+    this.busy = false,
+    this.error,
     required this.onLoginPressed,
     required this.onRegisterPressed,
     required this.onForgotPasswordPressed,
   });
 
+  final bool busy;
+  final String? error;
   final void Function(String identifier, String password) onLoginPressed;
 
   final VoidCallback onRegisterPressed;
@@ -126,6 +130,9 @@ class _LandingLoginFormState extends State<LandingLoginForm> {
         const SizedBox(height: 12),
 
         AuthSubmitButton(
+          busy: widget.busy,
+          error: widget.error,
+          busyLabel: 'Logging in...',
           label: 'Log in',
           icon: Icons.login_rounded,
           onPressed: _submitLogin,

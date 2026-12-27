@@ -6,10 +6,14 @@ import 'auth_layout.dart';
 class LandingRegisterForm extends StatefulWidget {
   const LandingRegisterForm({
     super.key,
+    this.busy = false,
+    this.error,
     required this.onRegisterPressed,
     required this.onLoginPressed,
   });
 
+  final bool busy;
+  final String? error;
   final void Function(
     String firstName,
     String lastName,
@@ -174,6 +178,9 @@ class _LandingRegisterFormState extends State<LandingRegisterForm> {
             const SizedBox(height: 24),
 
             AuthSubmitButton(
+              busy: widget.busy,
+              error: widget.error,
+              busyLabel: 'Creating account...',
               label: 'Create account',
               icon: Icons.person_add_alt_1_rounded,
               onPressed: _submitRegistration,

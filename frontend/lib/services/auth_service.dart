@@ -101,24 +101,19 @@ class AuthService {
     required String password,
     required String confirmPassword,
   }) async {
-    final response = await http.post(
-      Uri.parse('$_baseUrl/auth/register'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
+    return _postJson(
+      '/auth/register',
+      {
         'first_name': firstName.trim(),
         'last_name': lastName.trim(),
         'email': email.trim().isEmpty ? null : email.trim(),
         'contact_num': contactNumber.trim(),
         'password': password,
         'confirm_password': confirmPassword,
-      }),
+      },
+      expectedStatus: 201,
+      failureMessage: 'Registration failed.',
     );
-
-    final dynamic decoded = jsonDecode(response.body);
-    if (response.statusCode == 201 && decoded is Map) {
-      return Map<String, dynamic>.from(decoded);
-    }
-    throw Exception(_errorMessage(decoded, 'Registration failed.'));
   }
 
   // Keep the existing JWT persistence and sidebar account-name behavior.
@@ -128,36 +123,29 @@ class AuthService {
   }) async {
     await clearSession();
 
-    final response = await http.post(
-      Uri.parse('$_baseUrl/auth/login'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'identifier': identifier.trim(), 'password': password}),
+    final result = await _postJson(
+      '/auth/login',
+      {'identifier': identifier.trim(), 'password': password},
+      expectedStatus: 200,
+      failureMessage: 'Login failed.',
     );
-
-    final dynamic decoded = jsonDecode(response.body);
-    if (response.statusCode == 200 && decoded is Map) {
-      final result = Map<String, dynamic>.from(decoded);
-      final token = result['access_token'];
-      if (token is! String || token.isEmpty) {
-        throw Exception('Login succeeded, but no JWT was returned.');
-      }
-
-      final user = result['user'];
-      final name = user is Map
-          ? _normalizeDisplayName(user['full_name'])
-          : null;
-
-      _accessToken = token;
-      await _storage.setString(_tokenStorageKey, token);
-      if (name == null) {
-        await _storage.remove(_displayNameStorageKey);
-      } else {
-        await _storage.setString(_displayNameStorageKey, name);
-      }
-      displayNameListenable.value = name;
-      return result;
+    final token = result['access_token'];
+    if (token is! String || token.isEmpty) {
+      throw Exception('We could not start your session. Please log in again.');
     }
-    throw Exception(_errorMessage(decoded, 'Login failed.'));
+
+    final user = result['user'];
+    final name = user is Map ? _normalizeDisplayName(user['full_name']) : null;
+
+    _accessToken = token;
+    await _storage.setString(_tokenStorageKey, token);
+    if (name == null) {
+      await _storage.remove(_displayNameStorageKey);
+    } else {
+      await _storage.setString(_displayNameStorageKey, name);
+    }
+    displayNameListenable.value = name;
+    return result;
   }
 
   Future<void> logout() => clearSession();
@@ -265,7 +253,7 @@ class AuthService {
     return result;
   }
 
-  // Helper for newly added OTP/recovery requests. No JWT is required here.
+  // Shared handling for public account requests. No JWT is required here.
   Future<Map<String, dynamic>> _postJson(
     String path,
     Map<String, dynamic> body, {
@@ -284,24 +272,32 @@ class AuthService {
     } on TimeoutException {
       throw Exception('The request timed out. Please try again.');
     } on http.ClientException {
-      throw Exception('Cannot connect to the gUSo backend.');
+      throw Exception(
+        'Could not reach gUSo. Check your connection and try again.',
+      );
     }
 
+    if (response.statusCode == 429) {
+      throw Exception('Too many attempts. Please wait before trying again.');
+    }
+    if (response.statusCode >= 500) {
+      throw Exception(
+        'This service is temporarily unavailable. Please try again later.',
+      );
+    }
     dynamic decoded;
     try {
       decoded = jsonDecode(response.body);
     } on FormatException {
       throw Exception(
-        '$failureMessage (HTTP ${response.statusCode}; invalid server response.)',
+        'We could not read the response from gUSo. Please try again.',
       );
     }
 
     if (response.statusCode == expectedStatus && decoded is Map) {
       return Map<String, dynamic>.from(decoded);
     }
-    throw Exception(
-      _errorMessage(decoded, '$failureMessage (HTTP ${response.statusCode}).'),
-    );
+    throw Exception(_errorMessage(decoded, failureMessage));
   }
 
   static String _errorMessage(dynamic decoded, String fallback) {

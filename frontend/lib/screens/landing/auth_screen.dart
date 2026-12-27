@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/theme.dart';
+import '../../widgets/common/loading_state.dart';
+import '../../widgets/common/status_banner.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/landing/landing_login_form.dart';
 import '../../widgets/landing/landing_register_form.dart';
@@ -40,6 +42,8 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   AuthService get _authService => widget.service;
+  String? _formError;
+  void _showError(String message) => setState(() => _formError = message);
   bool _authRequestInProgress = false;
   bool get _current => mounted && ModalRoute.isCurrentOf(context) == true;
   final _scroll = ScrollController();
@@ -96,7 +100,7 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             onBack: back,
             recovery: true,
-            child: const ForgotPasswordScreen(),
+            child: ForgotPasswordScreen(service: _authService),
           );
         },
       ),
@@ -117,27 +121,22 @@ class _AuthScreenState extends State<AuthScreen> {
       onBack: () => Navigator.of(context).pop(),
       child: AbsorbPointer(
         absorbing: _authRequestInProgress,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.page == AuthPage.login)
-              LandingLoginForm(
+        child: widget.page == AuthPage.login
+            ? LandingLoginForm(
                 key: const ValueKey('landing-login'),
+                busy: _authRequestInProgress && _current,
+                error: _formError,
                 onLoginPressed: _handleLoginSubmission,
                 onRegisterPressed: register,
                 onForgotPasswordPressed: _forgot,
               )
-            else
-              LandingRegisterForm(
+            : LandingRegisterForm(
                 key: const ValueKey('landing-register'),
+                busy: _authRequestInProgress && _current,
+                error: _formError,
                 onRegisterPressed: _handleRegisterSubmission,
                 onLoginPressed: login,
               ),
-            if (_authRequestInProgress &&
-                ModalRoute.isCurrentOf(context) == true)
-              const LinearProgressIndicator(semanticsLabel: 'Please wait'),
-          ],
-        ),
       ),
     );
   }
@@ -149,11 +148,14 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_authRequestInProgress) return;
 
     if (identifier.trim().isEmpty || password.isEmpty) {
-      _showMessage('Please enter your email or contact number and password.');
+      _showError('Please enter your email or contact number and password.');
       return;
     }
 
-    setState(() => _authRequestInProgress = true);
+    setState(() {
+      _authRequestInProgress = true;
+      _formError = null;
+    });
     try {
       // FastAPI authenticates this account and returns a JWT.
       // AuthService stores it for later session restoration.
@@ -194,7 +196,7 @@ class _AuthScreenState extends State<AuthScreen> {
           _showMessage('Verify your email or phone before logging in.');
         }
       } else {
-        _showMessage(message);
+        _showError(message);
       }
     } finally {
       if (mounted) setState(() => _authRequestInProgress = false);
@@ -212,31 +214,34 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_authRequestInProgress) return;
 
     if (firstName.trim().isEmpty) {
-      _showMessage('Please enter your first name.');
+      _showError('Please enter your first name.');
       return;
     }
     if (lastName.trim().isEmpty) {
-      _showMessage('Please enter your last name.');
+      _showError('Please enter your last name.');
       return;
     }
     if (contactNumber.trim().isEmpty) {
-      _showMessage('Please enter your contact number.');
+      _showError('Please enter your contact number.');
       return;
     }
     if (email.trim().isNotEmpty && !_looksLikeEmail(email.trim())) {
-      _showMessage('Please enter a valid email address or leave it blank.');
+      _showError('Please enter a valid email address or leave it blank.');
       return;
     }
     if (password.length < 8) {
-      _showMessage('Password must contain at least 8 characters.');
+      _showError('Password must contain at least 8 characters.');
       return;
     }
     if (password != confirmPassword) {
-      _showMessage('Passwords do not match.');
+      _showError('Passwords do not match.');
       return;
     }
 
-    setState(() => _authRequestInProgress = true);
+    setState(() {
+      _authRequestInProgress = true;
+      _formError = null;
+    });
     try {
       await _authService.register(
         firstName: firstName,
@@ -266,7 +271,7 @@ class _AuthScreenState extends State<AuthScreen> {
       );
     } catch (error) {
       if (!_current) return;
-      _showMessage(error.toString().replaceFirst('Exception: ', ''));
+      _showError(error.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _authRequestInProgress = false);
     }
@@ -639,11 +644,7 @@ class _AccountVerificationDialogState
                 child: OutlinedButton.icon(
                   onPressed: _busy || _resendSeconds > 0 ? null : _sendCode,
                   icon: _sendingCode
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const BusyIcon()
                       : Icon(
                           isEmail ? Icons.send_outlined : Icons.sms_outlined,
                         ),
@@ -681,17 +682,11 @@ class _AccountVerificationDialogState
               ),
               if (_message != null) ...[
                 const SizedBox(height: 6),
-                Text(
-                  _message!,
-                  style: TextStyle(color: colors.primary, height: 1.4),
-                ),
+                StatusBanner(kind: StatusKind.info, message: _message!),
               ],
               if (_error != null) ...[
                 const SizedBox(height: 6),
-                Text(
-                  _error!,
-                  style: TextStyle(color: colors.error, height: 1.4),
-                ),
+                StatusBanner(kind: StatusKind.error, message: _error!),
               ],
               const SizedBox(height: 18),
               SizedBox(
@@ -710,11 +705,7 @@ class _AccountVerificationDialogState
                     FilledButton.icon(
                       onPressed: _busy || !_codeRequested ? null : _verifyCode,
                       icon: _verifyingCode
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                          ? const BusyIcon()
                           : const Icon(Icons.check_circle_outline),
                       label: Text(
                         _verifyingCode ? 'Verifying...' : 'Verify OTP',
