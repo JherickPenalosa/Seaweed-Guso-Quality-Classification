@@ -1,3 +1,5 @@
+import '../common/skeleton_box.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
@@ -269,6 +271,7 @@ class _GusoImagePanel extends StatelessWidget {
           children: [
             Image.asset(
               'assets/images/landing/guso_about_banner.png',
+              frameBuilder: skeletonImageFrame,
               fit: BoxFit.cover,
               alignment: Alignment.center,
               errorBuilder: (context, error, stackTrace) {
@@ -535,7 +538,9 @@ class _FeatureCardState extends State<_FeatureCard> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: colors.isLight ? LandingLight.iconFill : colors.selection,
+                    color: colors.isLight
+                        ? LandingLight.iconFill
+                        : colors.selection,
                     borderRadius: BorderRadius.circular(AppRadius.medium),
                   ),
                   child: Icon(widget.icon, color: colors.primary, size: 26),

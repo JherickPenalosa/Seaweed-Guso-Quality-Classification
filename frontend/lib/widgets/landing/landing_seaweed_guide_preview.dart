@@ -1,3 +1,4 @@
+import '../common/skeleton_box.dart';
 import '../../app/web_paths.dart';
 
 import 'package:flutter/material.dart';
@@ -296,6 +297,7 @@ class _GusoImagePanel extends StatelessWidget {
           children: [
             Image.asset(
               seaweed.imagePath,
+              frameBuilder: skeletonImageFrame,
               fit: BoxFit.cover,
               alignment: Alignment.center,
               errorBuilder: (context, error, stackTrace) {

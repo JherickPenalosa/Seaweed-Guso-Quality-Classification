@@ -1,3 +1,7 @@
+import '../common/skeleton_box.dart';
+import '../common/loading_state.dart';
+import '../common/status_banner.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
@@ -153,6 +157,7 @@ class _SampleAssessment extends StatelessWidget {
             aspectRatio: 1.5,
             child: Image.asset(
               'assets/images/seaweeds/kappaphycus.png',
+              frameBuilder: skeletonImageFrame,
               fit: BoxFit.cover,
               semanticLabel: 'Guso held above the water',
             ),
@@ -212,31 +217,48 @@ class AuthSubmitButton extends StatelessWidget {
   const AuthSubmitButton({
     super.key,
     required this.label,
+    required this.busyLabel,
+    this.busy = false,
+    this.error,
     required this.icon,
     required this.onPressed,
   });
-  final String label;
+  final String label, busyLabel;
+  final bool busy;
+  final String? error;
   final IconData icon;
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 20),
-        label: Text(label),
-        style: FilledButton.styleFrom(
-          backgroundColor: colors.primary,
-          foregroundColor: colors.buttonInk,
-          minimumSize: const Size(0, 50),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (error != null) ...[
+          StatusBanner(kind: StatusKind.error, message: error!),
+          const SizedBox(height: 12),
+        ],
+        FilledButton.icon(
+          onPressed: busy ? null : onPressed,
+          icon: busy ? const BusyIcon() : Icon(icon, size: 20),
+          label: Semantics(
+            liveRegion: busy,
+            child: Text(busy ? busyLabel : label),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: FilledButton.styleFrom(
+            backgroundColor: colors.primary,
+            foregroundColor: colors.buttonInk,
+            minimumSize: const Size(0, 50),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }

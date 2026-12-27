@@ -1,3 +1,5 @@
+import '../common/skeleton_box.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
@@ -52,6 +54,7 @@ class LandingDevicePreview extends StatelessWidget {
                   inset: 14,
                   child: Image.asset(
                     'assets/images/landing/web-result.png',
+                    frameBuilder: skeletonImageFrame,
                     fit: BoxFit.contain,
                     filterQuality: FilterQuality.high,
                   ),
@@ -104,6 +107,7 @@ class LandingDevicePreview extends StatelessWidget {
                   inset: 8,
                   child: Image.asset(
                     'assets/images/landing/mobile-upload.png',
+                    frameBuilder: skeletonImageFrame,
                     fit: BoxFit.contain,
                     filterQuality: FilterQuality.high,
                   ),
