@@ -1,3 +1,5 @@
+import '../common/skeleton_box.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -245,10 +247,33 @@ class AppSidebar extends StatelessWidget {
             Expanded(
               child: savedCount == 0
                   ? classificationProvider.isLoadingHistory
-                        ? Center(
-                            child: CircularProgressIndicator(
-                              color: colors.primary,
-                              strokeWidth: 2,
+                        ? Semantics(
+                            label: 'Loading saved records',
+                            child: ListView.separated(
+                              primary: false,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 22,
+                              ),
+                              itemCount: 3,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 16),
+                              itemBuilder: (_, _) => const Row(
+                                children: [
+                                  SkeletonBox(width: 36, height: 36),
+                                  SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        SkeletonBox(width: 80, height: 14),
+                                        SizedBox(height: 6),
+                                        SkeletonBox(width: 130, height: 10),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           )
                         : classificationProvider.historyError != null

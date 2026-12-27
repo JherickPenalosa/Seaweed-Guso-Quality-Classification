@@ -13,8 +13,19 @@ import '../../services/history_service.dart';
 import '../../widgets/classification/classification_report.dart';
 
 import '../../widgets/common/empty_state.dart';
+import '../../widgets/common/loading_state.dart';
+import '../../widgets/common/status_banner.dart';
 import '../../widgets/common/retry_state.dart';
 import '../../widgets/common/skeleton_box.dart';
+
+String _historyMessage(String error) {
+  if (error.startsWith('Please log in') ||
+      error.startsWith('Your login session') ||
+      error.startsWith('You do not have permission')) {
+    return error;
+  }
+  return 'Check your connection and try again. The service may be temporarily unavailable.';
+}
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, this.initialRecordId});
@@ -40,7 +51,33 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _buildGradientBackground({required Widget child}) {
-    return LandingBackground.workspace(child: PageContent(child: child));
+    final provider = context.read<ClassificationProvider>();
+    final hasRecords =
+        provider.savedSummaries.isNotEmpty || provider.records.isNotEmpty;
+    return LandingBackground.workspace(
+      child: PageContent(
+        child: Column(
+          children: [
+            if (hasRecords && provider.historyError != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .4,
+                ),
+                child: SingleChildScrollView(
+                  child: StatusBanner(
+                    kind: StatusKind.warning,
+                    title: 'History could not refresh',
+                    message: 'Showing previously loaded records.',
+                    actionLabel: 'Retry',
+                    onAction: provider.retryHistory,
+                  ),
+                ),
+              ),
+            Expanded(child: child),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -53,7 +90,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (provider.isLoadingHistory &&
         records.isEmpty &&
         savedSummaries.isEmpty) {
-      return _buildGradientBackground(child: const _HistoryLoadingView());
+      return _buildGradientBackground(
+        child: Semantics(
+          liveRegion: true,
+          label: 'Loading saved records',
+          child: const _HistoryLoadingView(),
+        ),
+      );
     }
 
     if (provider.historyError != null &&
@@ -67,9 +110,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               constraints: const BoxConstraints(maxWidth: 560),
               child: RetryState(
                 title: 'Unable to Load History',
-                message:
-                    provider.historyError ??
-                    'Saved classification records could not be loaded.',
+                message: _historyMessage(provider.historyError!),
                 onRetry: () {
                   context.read<ClassificationProvider>().retryHistory();
                 },
@@ -590,8 +631,12 @@ class _ImagePreview extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.large - 2),
             child: Image.memory(
               record.imageBytes,
+              frameBuilder: skeletonImageFrame,
               fit: BoxFit.contain,
               filterQuality: FilterQuality.high,
+              errorBuilder: (_, _, _) => const Center(
+                child: Text('Photo unavailable. Your assessment is below.'),
+              ),
             ),
           ),
         );
@@ -615,7 +660,7 @@ class _EmptyHistoryView extends StatelessWidget {
             title: 'No saved records',
             message:
                 'Saved classification results will appear here. '
-                'Classify a Guso image and press Save to create a record.',
+                'Open Classify, upload a guso photo and save the result.',
           ),
         ),
       ),
@@ -713,14 +758,25 @@ class _SavedRecordsBrowserState extends State<_SavedRecordsBrowser> {
     try {
       await provider.deleteSavedClassification(summary.id);
       if (!mounted) return;
-      setState(() => _selectedId = null);
+      if (_selectedId == summary.id) setState(() => _selectedId = null);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Saved classification deleted.')),
       );
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Delete failed: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not confirm deletion of record #${summary.id}. Refresh History to check.',
+          ),
+          action: SnackBarAction(
+            label: 'Refresh',
+            onPressed: () {
+              if (mounted) provider.retryHistory();
+            },
+          ),
+        ),
+      );
     }
   }
 }
@@ -936,18 +992,16 @@ class _SavedRecordDetails extends StatelessWidget {
                     : () => context
                           .read<ClassificationProvider>()
                           .loadSavedHistory(),
-                icon: const Icon(Icons.refresh),
+                icon: provider.isLoadingHistory
+                    ? const BusyIcon()
+                    : const Icon(Icons.refresh),
                 color: colors.primary,
               ),
               IconButton(
                 tooltip: 'Delete saved classification',
                 onPressed: deleting ? null : onDelete,
                 icon: deleting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                    ? const BusyIcon()
                     : const Icon(Icons.delete_outline),
                 color: colors.error,
               ),
@@ -993,6 +1047,19 @@ class _SavedOriginalImage extends StatefulWidget {
 class _SavedOriginalImageState extends State<_SavedOriginalImage> {
   late Future<Uint8List> _imageFuture;
 
+  Widget _unavailable() => Center(
+    child: SingleChildScrollView(
+      child: StatusBanner(
+        kind: StatusKind.warning,
+        icon: Icons.hide_image_outlined,
+        title: 'Saved photo unavailable',
+        message: 'You can still review the assessment below.',
+        actionLabel: 'Retry image',
+        onAction: () => setState(_load),
+      ),
+    ),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -1018,31 +1085,17 @@ class _SavedOriginalImageState extends State<_SavedOriginalImage> {
       future: _imageFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const SizedBox(
-            height: 350,
-            child: Center(child: CircularProgressIndicator()),
-          );
-        }
-        if (snapshot.hasError || !snapshot.hasData) {
-          return SizedBox(
-            height: 220,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Unable to load the saved image.',
-                    style: TextStyle(color: colors.description),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton(
-                    onPressed: () => setState(_load),
-                    child: const Text('Retry image'),
-                  ),
-                ],
-              ),
+          return Semantics(
+            label: 'Loading saved photo',
+            child: SkeletonBox(
+              width: double.infinity,
+              height: 370,
+              borderRadius: AppRadius.large,
             ),
           );
+        }
+        if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
+          return _unavailable();
         }
         return Container(
           width: double.infinity,
@@ -1058,7 +1111,12 @@ class _SavedOriginalImageState extends State<_SavedOriginalImage> {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.large),
-            child: Image.memory(snapshot.data!, fit: BoxFit.contain),
+            child: Image.memory(
+              snapshot.data!,
+              frameBuilder: skeletonImageFrame,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => _unavailable(),
+            ),
           ),
         );
       },

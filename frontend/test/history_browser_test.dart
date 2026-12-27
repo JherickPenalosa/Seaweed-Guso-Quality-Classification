@@ -24,6 +24,13 @@ import 'package:provider/provider.dart';
 
 class _History extends ClassificationProvider {
   int loads = 0;
+  bool refreshFailed = false;
+  @override
+  String? get historyError =>
+      refreshFailed ? 'Exception: private details' : null;
+  @override
+  Future<void> deleteSavedClassification(int classificationId) async =>
+      throw Exception('private details');
   @override
   Future<void> loadSavedHistory() async {
     loads++;
@@ -85,8 +92,76 @@ void main() {
       Brightness.light,
     );
     expect(find.byType(HistoryScreen), findsOneWidget);
+    for (final size in const [
+      Size(320, 568),
+      Size(1000, 600),
+      Size(1500, 950),
+    ]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpAndSettle();
+      expect(find.text('Saved classification #11'), findsOneWidget);
+    }
     expect(history.loads, loads);
   });
+  testWidgets(
+    'Resizing across the drawer breakpoint preserves the selected photo',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(1440, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final history = _RestoredHistory();
+      addTearDown(history.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ClassificationProvider>.value(
+              value: history,
+            ),
+            ChangeNotifierProvider(create: (_) => SettingsProvider()),
+            ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
+          ],
+          child: const ThemedApp(home: MainLayout()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final upload = find.byType(ImageUploadArea);
+      final image = SelectedImage(
+        fileName: 'guso.png',
+        bytes: base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        ),
+      );
+      tester.widget<ImageUploadArea>(upload).onImageChanged(image);
+      await tester.pumpAndSettle();
+
+      for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+        await tester
+            .element(upload)
+            .read<SettingsProvider>()
+            .setThemeMode(mode);
+        await tester.pumpAndSettle();
+        for (final size in const [
+          Size(999, 600),
+          Size(320, 568),
+          Size(1000, 600),
+          Size(1440, 900),
+        ]) {
+          await tester.binding.setSurfaceSize(size);
+          await tester.pumpAndSettle();
+          expect(
+            tester.widget<ImageUploadArea>(upload).image,
+            same(image),
+            reason: '$size in $mode',
+          );
+          expect(
+            find.byType(AppBar),
+            size.width < 1000 ? findsOneWidget : findsNothing,
+          );
+        }
+      }
+      expect(history.loads, 1);
+    },
+  );
   testWidgets(
     'Changing appearance keeps the selected photo and saved records',
     (tester) async {
@@ -314,9 +389,15 @@ void main() {
         await tester.tap(find.text('sample12.jpg'));
         await tester.pumpAndSettle();
         expect(find.text('Saved classification #12'), findsOneWidget);
+        history.refreshFailed = true;
         await tester.tap(find.byTooltip('Refresh saved history'));
         await tester.pumpAndSettle();
         expect(history.loads, 2);
+        expect(find.text('History could not refresh'), findsOneWidget);
+        history.refreshFailed = false;
+        await tester.tap(find.text('Retry'));
+        await tester.pumpAndSettle();
+        expect(find.text('History could not refresh'), findsNothing);
         expect(find.text('Saved classification #12'), findsOneWidget);
         await tester.tap(find.byTooltip('Delete saved classification'));
         await tester.pumpAndSettle();
@@ -327,6 +408,16 @@ void main() {
         );
         await tester.tap(find.text('Cancel'));
         await tester.pumpAndSettle();
+        expect(find.text('Saved classification #12'), findsOneWidget);
+        await tester.tap(find.byTooltip('Delete saved classification'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Delete record'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Could not confirm deletion'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('private details'), findsNothing);
         expect(find.text('Saved classification #12'), findsOneWidget);
       });
     }
