@@ -24,6 +24,8 @@ class MainLayout extends StatefulWidget {
 class _MainLayoutState extends State<MainLayout> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  // Reparent the live pages when switching between sidebar and drawer.
+  final _pagesKey = GlobalKey();
   final _guideNavigator = GlobalKey<NavigatorState>();
   late int _selectedIndex;
   int? _historyRecordId;
@@ -69,6 +71,7 @@ class _MainLayoutState extends State<MainLayout> {
     // Keep the selected image and report alive while changing preferences.
     final active = _selectedIndex == 0;
     return Stack(
+      key: _pagesKey,
       fit: StackFit.expand,
       children: [
         Offstage(

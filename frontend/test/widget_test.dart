@@ -7,6 +7,40 @@ import 'package:frontend/app/app.dart';
 import 'package:flutter/material.dart';
 
 void main() {
+  for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+    testWidgets('Landing and registration resize in $mode', (tester) async {
+      final prefs = SettingsProvider();
+      await prefs.setThemeMode(mode);
+      prefs.dispose();
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const GusoApp());
+      await tester.pumpAndSettle();
+      for (final size in const [
+        Size(1200, 650),
+        Size(768, 580),
+        Size(320, 568),
+      ]) {
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpAndSettle();
+        expect(find.text('Get started'), findsWidgets);
+      }
+      final start = find.text('Get started').first;
+      await Scrollable.ensureVisible(tester.element(start), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      expect(find.text('Create your gUSo account'), findsOneWidget);
+      final field = find.byType(TextField).first;
+      await tester.enterText(field, 'Alex');
+      await tester.binding.setSurfaceSize(const Size(1440, 800));
+      await tester.pumpAndSettle();
+      expect(find.text('Alex'), findsOneWidget);
+      expect(
+        Theme.of(tester.element(field)).brightness,
+        mode == ThemeMode.light ? Brightness.light : Brightness.dark,
+      );
+    });
+  }
   for (final path in [
     '/about',
     '/how-it-works',
