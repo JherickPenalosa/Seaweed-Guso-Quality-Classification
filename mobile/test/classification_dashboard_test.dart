@@ -17,7 +17,7 @@ import 'package:mobile/services/mobile_classification_api_service.dart';
 import 'package:provider/provider.dart';
 
 class PendingAnalysis extends MobileClassificationApiService {
-  final result = Completer<Map<String, dynamic>>();
+  var result = Completer<Map<String, dynamic>>();
   @override
   Future<Map<String, dynamic>> classifyImage({required XFile image}) =>
       result.future;
@@ -201,6 +201,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(CircularProgressIndicator), findsNothing);
         expect(find.text('Try again'), findsOneWidget);
+        expect(find.text('Retry classification'), findsOneWidget);
+        api.result = Completer<Map<String, dynamic>>();
+        await tap('Retry classification');
+        expect(find.text('Could not classify photo'), findsNothing);
+        expect(find.text('Analyzing...'), findsOneWidget);
+        api.result.completeError(
+          const MobileAuthException('Connection interrupted'),
+        );
+        await tester.pumpAndSettle();
         await tap('Remove');
         expect(find.text('Take photo'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());

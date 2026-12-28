@@ -1,3 +1,7 @@
+import '../../widgets/common/busy_indicator.dart';
+
+import 'package:mobile/widgets/loading_skeleton.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -73,6 +77,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
   String? _classificationError;
   String? _rejection;
   String? _saveError;
+  final _analysisErrorKey = GlobalKey();
   final _warningKey = GlobalKey();
   final _saveFeedbackKey = GlobalKey();
 
@@ -144,11 +149,15 @@ class ClassificationScreenState extends State<ClassificationScreen> {
         if (source == ImageSource.camera) _reveal(_previewKey);
         return true;
       }
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Unable to select image: $error'),
+          content: Text(
+            source == ImageSource.camera
+                ? 'Could not open the camera. Check camera access or choose a gallery photo.'
+                : 'Could not open the gallery. Check photo access and try again.',
+          ),
           backgroundColor: AppColors.error,
         ),
       );
@@ -182,7 +191,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
 
       if (rawResult is! Map) {
         throw const MobileAuthException(
-          'FastAPI returned an invalid classification response.',
+          'The assessment could not be read. Try again.',
         );
       }
 
@@ -242,6 +251,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
         setState(() {
           _isClassifying = false;
         });
+        if (_classificationError != null) _reveal(_analysisErrorKey);
       }
     }
   }
@@ -264,7 +274,9 @@ class ClassificationScreenState extends State<ClassificationScreen> {
     if (classificationId == null || classificationId <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('No valid classification ID was returned by FastAPI.'),
+          content: Text(
+            'This assessment has no record ID and cannot be saved.',
+          ),
           backgroundColor: AppColors.error,
         ),
       );
@@ -409,10 +421,6 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                   key: _previewKey,
                   child: _buildSelectedImageCard(context),
                 ),
-              if (_classificationError != null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                _buildErrorCard(context),
-              ],
               if (_result != null) ...[
                 const SizedBox(height: 16),
                 ClassificationReport(result: _result!),
@@ -515,6 +523,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
               itemBuilder: (context, index) {
                 return Image.asset(
                   _carouselImages[index % _carouselImages.length],
+                  frameBuilder: photoFrame,
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
@@ -583,7 +592,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
     if (_pickingSource != source) return Icon(icon, size: 20);
     return SizedBox.square(
       dimension: 20,
-      child: CircularProgressIndicator(
+      child: BusyIndicator(
         strokeWidth: 2,
         color: colors.primary,
         semanticsLabel: source == ImageSource.camera
@@ -750,6 +759,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                         : Colors.black38,
                     child: Image.file(
                       File(_selectedImage!.path),
+                      frameBuilder: photoFrame,
                       fit: BoxFit.contain,
                       semanticLabel: 'Selected photo',
                       errorBuilder: (_, _, _) =>
@@ -767,7 +777,8 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                CircularProgressIndicator(
+                                BusyIndicator(
+                                  semanticsLabel: 'Analyzing photo',
                                   strokeWidth: 3,
                                   color: AppColors.primary,
                                 ),
@@ -860,6 +871,17 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                 );
               },
             ),
+            if (_classificationError != null) ...[
+              const SizedBox(height: 12),
+              _feedback(
+                context,
+                key: _analysisErrorKey,
+                color: colors.light ? colors.error : const Color(0xFFFFB4AB),
+                icon: Icons.error_outline,
+                title: 'Could not classify photo',
+                message: _classificationError,
+              ),
+            ],
             if (_result == null) ...[
               const SizedBox(height: 12),
               ElevatedButton.icon(
@@ -869,7 +891,14 @@ class ClassificationScreenState extends State<ClassificationScreen> {
                 ),
                 onPressed: busy ? null : _classifyImage,
                 icon: Icon(Icons.auto_awesome_outlined, size: 20),
-                label: const Text('Classify guso'),
+                label: Text(
+                  _isClassifying
+                      ? 'Analyzing...'
+                      : _classificationError != null
+                      ? 'Retry classification'
+                      : 'Classify guso',
+                  textAlign: TextAlign.center,
+                ),
               ),
             ],
           ],
@@ -959,7 +988,7 @@ class ClassificationScreenState extends State<ClassificationScreen> {
       icon: _isSaving
           ? const SizedBox.square(
               dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: BusyIndicator(semanticsLabel: 'Saving to History'),
             )
           : Icon(
               _isSaved ? Icons.check_outlined : Icons.bookmark_add_outlined,
@@ -996,34 +1025,6 @@ class ClassificationScreenState extends State<ClassificationScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildErrorCard(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: colors.panel,
-        boxShadow: colors.depth,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: colors.error),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.error_outline, color: colors.error),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              _classificationError!,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: colors.ink),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
