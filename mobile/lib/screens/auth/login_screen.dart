@@ -1,3 +1,5 @@
+import '../../widgets/common/busy_indicator.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
@@ -270,7 +272,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(
+                        child: BusyIndicator(
+                          semanticsLabel: 'Logging in',
                           strokeWidth: 2,
                           color: context.authColors.primary,
                         ),

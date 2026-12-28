@@ -239,15 +239,15 @@ class MobileAuthService {
           .timeout(_timeout);
     } on TimeoutException {
       throw const MobileAuthException(
-        'The backend request timed out. Please try again.',
+        'The request timed out. Please try again.',
       );
     } on SocketException {
       throw const MobileAuthException(
-        'Cannot reach FastAPI. Check the Android connection.',
+        'Could not reach gUSo. Check your connection and try again.',
       );
     } on http.ClientException {
       throw const MobileAuthException(
-        'Unable to communicate with the gUSo backend.',
+        'Could not reach gUSo. Check your connection and try again.',
       );
     }
 

@@ -1,3 +1,5 @@
+import '../../widgets/common/busy_indicator.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -195,7 +197,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'Registration timed out. Check your connection '
           'before trying again.';
     } on http.ClientException {
-      errorMessage = 'Cannot reach FastAPI. Check your Android connection.';
+      errorMessage =
+          'Could not reach gUSo. Check your connection and try again.';
     } on FormatException {
       errorMessage = 'The server returned an invalid response.';
     } catch (_) {
@@ -505,7 +508,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(
+                        child: BusyIndicator(
+                          semanticsLabel: 'Creating account',
                           strokeWidth: 2,
                           color: context.authColors.primary,
                         ),
