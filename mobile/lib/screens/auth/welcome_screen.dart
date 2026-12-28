@@ -1,3 +1,4 @@
+import 'package:mobile/widgets/loading_skeleton.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
@@ -44,12 +45,17 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                           child: Image.asset(
                             'assets/images/seaweeds/kappaphycus.png',
+                            frameBuilder: photoFrame,
                             height: (bounds.maxHeight * .28).clamp(
                               120.0,
                               260.0,
                             ),
                             fit: BoxFit.cover,
                             semanticLabel: 'Fresh guso seaweed',
+                            errorBuilder: (_, _, _) => const SizedBox(
+                              height: 120,
+                              child: Center(child: Text('Photo unavailable')),
+                            ),
                           ),
                         ),
                         SizedBox(height: compact ? 20 : 32),
