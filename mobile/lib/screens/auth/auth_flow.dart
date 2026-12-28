@@ -1,3 +1,5 @@
+import '../../widgets/common/busy_indicator.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -310,7 +312,7 @@ class _RegistrationEmailOtpScreenState
       _showFeedback('The request timed out. Please try again.', error: true);
     } catch (_) {
       _showFeedback(
-        'Unable to communicate with the gUSo backend.',
+        'Could not reach gUSo. Check your connection and try again.',
         error: true,
       );
     } finally {
@@ -458,7 +460,7 @@ class _RegistrationEmailOtpScreenState
               child: busy
                   ? SizedBox.square(
                       dimension: 20,
-                      child: CircularProgressIndicator(
+                      child: BusyIndicator(
                         semanticsLabel: 'Processing request',
                         strokeWidth: 2,
                         color: context.authColors.primary,

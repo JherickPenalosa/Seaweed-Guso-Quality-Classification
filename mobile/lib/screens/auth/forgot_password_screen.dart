@@ -1,3 +1,5 @@
+import '../../widgets/common/busy_indicator.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -302,7 +304,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 child: _isSubmitting
                     ? SizedBox.square(
                         dimension: 20,
-                        child: CircularProgressIndicator(
+                        child: BusyIndicator(
                           semanticsLabel: 'Processing request',
                           strokeWidth: 2,
                           color: context.authColors.primary,
