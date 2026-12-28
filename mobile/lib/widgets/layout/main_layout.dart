@@ -31,7 +31,7 @@ class _MainLayoutState extends State<MainLayout> {
       ),
     ),
     const SeaweedGuideScreen(),
-    const HistoryScreen(),
+    HistoryScreen(onClassify: () => _onDestinationSelected(0)),
     const SettingsScreen(),
   ];
 

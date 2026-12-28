@@ -1,3 +1,5 @@
+import 'package:mobile/widgets/loading_skeleton.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -94,6 +96,7 @@ class HistoryDetailScreen extends StatelessWidget {
         aspectRatio: 1,
         child: Image.file(
           File(record.imagePath),
+          frameBuilder: photoFrame,
           width: double.infinity,
           fit: BoxFit.contain,
           errorBuilder: (context, error, stackTrace) {

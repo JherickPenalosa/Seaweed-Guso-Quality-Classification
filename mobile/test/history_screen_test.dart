@@ -1,3 +1,4 @@
+import 'package:mobile/widgets/loading_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/models/classification_record.dart';
@@ -38,9 +39,12 @@ void _tests(bool light) {
   testWidgets('History distinguishes loading, failure, and empty records', (
     tester,
   ) async {
+    var opened = false;
     final history = TestHistory()..isLoadingHistory = true;
-    await tester.pumpWidget(screen(history, light));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pumpWidget(
+      screen(history, light, onClassify: () => opened = true),
+    );
+    expect(find.byType(HistorySkeleton), findsOneWidget);
     history.isLoadingHistory = false;
     history.setHistoryError('Connection interrupted');
     await tester.pumpAndSettle();
@@ -49,6 +53,9 @@ void _tests(bool light) {
     await tester.pumpAndSettle();
     expect(history.refreshes, 1);
     expect(find.text('No saved results yet'), findsOneWidget);
+    await tester.tap(find.text('Go to Classify'));
+    await tester.pumpAndSettle();
+    expect(opened, isTrue);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 400));
     await tester.pumpAndSettle();
     expect(history.refreshes, 2);
@@ -118,10 +125,16 @@ void _tests(bool light) {
   );
 }
 
-Widget screen(TestHistory history, bool light) => MultiProvider(
-  providers: [
-    ChangeNotifierProvider<ClassificationProvider>(create: (_) => history),
-    ChangeNotifierProvider(create: (_) => SettingsProvider(lightMode: light)),
-  ],
-  child: MaterialApp(theme: ThemeData.dark(), home: const HistoryScreen()),
-);
+Widget screen(TestHistory history, bool light, {VoidCallback? onClassify}) =>
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ClassificationProvider>(create: (_) => history),
+        ChangeNotifierProvider(
+          create: (_) => SettingsProvider(lightMode: light),
+        ),
+      ],
+      child: MaterialApp(
+        theme: ThemeData.dark(),
+        home: HistoryScreen(onClassify: onClassify),
+      ),
+    );

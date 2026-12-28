@@ -296,7 +296,7 @@ class ClassificationProvider extends ChangeNotifier {
       _historyError = error is FormatException
           ? error.message
           : 'Unable to retrieve saved history. '
-                'Check the connection to FastAPI and try again.';
+                'Check your connection and try again.';
     } finally {
       if (_isCurrentRequest(token, generation)) {
         _isLoadingHistory = false;

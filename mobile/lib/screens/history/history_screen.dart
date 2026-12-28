@@ -1,3 +1,7 @@
+import '../../widgets/common/busy_indicator.dart';
+
+import 'package:mobile/widgets/loading_skeleton.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -13,7 +17,8 @@ import 'history_date.dart';
 import 'history_detail_screen.dart';
 
 class HistoryScreen extends StatelessWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({super.key, this.onClassify});
+  final VoidCallback? onClassify;
 
   @override
   Widget build(BuildContext context) {
@@ -120,11 +125,19 @@ class HistoryScreen extends StatelessWidget {
                 ),
               ),
               if (history.isLoadingHistory && records.isNotEmpty)
-                const SliverToBoxAdapter(
-                  child: LinearProgressIndicator(
-                    semanticsLabel: 'Refreshing history',
+                if (MediaQuery.disableAnimationsOf(context))
+                  SliverToBoxAdapter(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: const Center(child: Text('Refreshing history...')),
+                    ),
+                  )
+                else
+                  const SliverToBoxAdapter(
+                    child: LinearProgressIndicator(
+                      semanticsLabel: 'Refreshing history',
+                    ),
                   ),
-                ),
               if (error != null && !busy)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -162,9 +175,7 @@ class HistoryScreen extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(28),
                       child: busy
-                          ? const CircularProgressIndicator(
-                              semanticsLabel: 'Loading history',
-                            )
+                          ? const HistorySkeleton()
                           : Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -198,6 +209,16 @@ class HistoryScreen extends StatelessWidget {
                                     height: 1.5,
                                   ),
                                 ),
+                                if (onClassify != null) ...[
+                                  const SizedBox(height: 16),
+                                  FilledButton.icon(
+                                    onPressed: onClassify,
+                                    icon: const Icon(
+                                      Icons.add_photo_alternate_outlined,
+                                    ),
+                                    label: const Text('Go to Classify'),
+                                  ),
+                                ],
                               ],
                             ),
                     ),
@@ -344,6 +365,7 @@ class HistoryScreen extends StatelessWidget {
         height: 76,
         child: Image.file(
           File(record.imagePath),
+          frameBuilder: photoFrame,
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) {
             final colors = Theme.of(context).colorScheme;
@@ -406,7 +428,10 @@ class HistoryScreen extends StatelessWidget {
                           SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: BusyIndicator(
+                              semanticsLabel: 'Clearing history',
+                              strokeWidth: 2,
+                            ),
                           ),
                           SizedBox(width: AppSpacing.sm),
                           Expanded(
