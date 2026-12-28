@@ -1,3 +1,4 @@
+import 'package:mobile/widgets/loading_skeleton.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
@@ -110,6 +111,7 @@ class GuidePhoto extends StatelessWidget {
     aspectRatio: aspectRatio,
     child: Image.asset(
       seaweed.imagePath,
+      frameBuilder: photoFrame,
       fit: BoxFit.cover,
       semanticLabel: seaweed.scientificName,
       errorBuilder: (_, _, _) => ColoredBox(
