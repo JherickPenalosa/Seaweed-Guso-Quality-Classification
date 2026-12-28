@@ -1,3 +1,5 @@
+import '../../widgets/common/busy_indicator.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -399,7 +401,7 @@ class _SettingsContent extends StatelessWidget {
 
                   setDialogState(() {
                     errorMessage =
-                        'Could not reach FastAPI. '
+                        'Could not reach gUSo. '
                         'Your account has not been confirmed '
                         'as deleted.';
                   });
@@ -517,7 +519,10 @@ class _SettingsContent extends StatelessWidget {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: BusyIndicator(
+                                semanticsLabel: 'Deleting account',
+                                strokeWidth: 2,
+                              ),
                             )
                           : Text(
                               'Delete account',
