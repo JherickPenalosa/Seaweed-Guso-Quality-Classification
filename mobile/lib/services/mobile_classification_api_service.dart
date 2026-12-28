@@ -113,13 +113,19 @@ class MobileClassificationApiService {
       final response = await http.Response.fromStream(streamed)
           .timeout(_uploadTimeout);
 
+      if (response.statusCode == 503) {
+        throw const MobileAuthException(
+          'Classification is temporarily unavailable. Please try again later.',
+          statusCode: 503,
+        );
+      }
       final data = _decodeResponse(response, expectedStatus: 200);
 
       final result = data['result'];
 
       if (result is! Map) {
         throw const MobileAuthException(
-          'FastAPI returned an unexpected classification result.',
+          'The assessment could not be read. Try again.',
         );
       }
 
@@ -131,10 +137,12 @@ class MobileClassificationApiService {
       );
     } on SocketException {
       throw const MobileAuthException(
-        'Cannot reach the gUSo classification backend.',
+        'Could not reach gUSo. Check your connection and try again.',
       );
     } on http.ClientException {
-      throw const MobileAuthException('The image upload connection failed.');
+      throw const MobileAuthException(
+        'Could not reach gUSo. Check your connection and try again.',
+      );
     } on FileSystemException {
       throw const MobileAuthException(
         'The selected image could not be opened.',
@@ -165,7 +173,7 @@ class MobileClassificationApiService {
       throw const MobileAuthException('Saving timed out. Please try again.');
     } on SocketException {
       throw const MobileAuthException(
-        'Cannot connect to FastAPI while saving.',
+        'Connection lost. Check History before saving again.',
       );
     } on http.ClientException {
       throw const MobileAuthException('Unable to save the classification.');
@@ -210,11 +218,11 @@ class MobileClassificationApiService {
       throw const MobileAuthException('Loading History timed out.');
     } on SocketException {
       throw const MobileAuthException(
-        'Cannot connect to FastAPI while loading History.',
+        'Could not reach gUSo. Check your connection and try again.',
       );
     } on http.ClientException {
       throw const MobileAuthException(
-        'Unable to retrieve classification History.',
+        'Could not reach gUSo. Check your connection and try again.',
       );
     }
   }
@@ -256,7 +264,7 @@ class MobileClassificationApiService {
       throw const MobileAuthException('Loading the saved image timed out.');
     } on SocketException {
       throw const MobileAuthException(
-        'Cannot connect to FastAPI to retrieve the image.',
+        'Could not load the photo. Check your connection.',
       );
     } on http.ClientException {
       throw const MobileAuthException('Unable to retrieve the saved image.');
@@ -284,7 +292,7 @@ class MobileClassificationApiService {
       throw const MobileAuthException('Deleting the classification timed out.');
     } on SocketException {
       throw const MobileAuthException(
-        'Cannot connect to FastAPI while deleting.',
+        'Connection lost. Refresh History to check whether the record was deleted.',
       );
     } on http.ClientException {
       throw const MobileAuthException('Unable to delete the classification.');
@@ -311,7 +319,7 @@ class MobileClassificationApiService {
       decoded = jsonDecode(response.body);
     } on FormatException {
       throw MobileAuthException(
-        'FastAPI returned an invalid response.',
+        'The service returned an unexpected response.',
         statusCode: response.statusCode,
       );
     }
